@@ -1,0 +1,737 @@
+Command: C:\Espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe C:\Espressif\frameworks\esp-idf-v5.5.7\tools/idf_monitor.py -p COM3 -b 115200 --toolchain-prefix riscv32-esp-elf- --target esp32p4 --revision 300 --decode-panic backtrace C:\Espressif\ESP32-P4-Platform\examples\esp-idf\20_wifistationap\build\wifi_station.elf C:\Espressif\ESP32-P4-Platform\examples\esp-idf\20_wifistationap\build\bootloader\bootloader.elf --force-color -m 'C:\Espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe' 'C:\Espressif\frameworks\esp-idf-v5.5.7\tools\idf.py'
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1248
+load:0x4ffac2c0,len:0xf1c
+load:0x4ffaefc0,len:0x35d8
+entry 0x4ffac2c0
+[0;32mI (143) hex_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (144) hex_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (144) hex_psram: DriveStr.    : 0x00 (25 Ohm)[0m
+[0;32mI (144) hex_psram: dev id       : 0x03 (generation 4)[0m
+[0;32mI (149) hex_psram: density      : 0x07 (256 Mbit)[0m
+[0;32mI (154) hex_psram: good-die     : 0x06 (Pass)[0m
+[0;32mI (158) hex_psram: SRF          : 0x02 (Slow Refresh)[0m
+[0;32mI (162) hex_psram: BurstType    : 0x00 ( Wrap)[0m
+[0;32mI (167) hex_psram: BurstLen     : 0x03 (2048 Byte)[0m
+[0;32mI (171) hex_psram: BitMode      : 0x01 (X16 Mode)[0m
+[0;32mI (176) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)[0m
+[0;32mI (181) hex_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (185) MSPI Timing: Enter psram timing tuning[0m
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 200MHz
+[0;32mI (355) mmu_psram: .rodata xip on psram[0m
+[0;32mI (376) mmu_psram: .text xip on psram[0m
+[0;32mI (378) hex_psram: psram CS IO is dedicated[0m
+[0;32mI (378) cpu_start: Multicore app[0m
+[0;32mI (812) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (821) cpu_start: GPIO 38 and 37 are used as console UART I/O pins[0m
+[0;32mI (822) cpu_start: Pro cpu start user code[0m
+[0;32mI (822) cpu_start: cpu freq: 400000000 Hz[0m
+[0;32mI (824) app_init: Application information:[0m
+[0;32mI (827) app_init: Project name:     wifi_station[0m
+[0;32mI (832) app_init: App version:      e789f22[0m
+[0;32mI (836) app_init: Compile time:     Dec 23 2026 20:51:30[0m
+[0;32mI (841) app_init: ELF file SHA256:  358121e3d...[0m
+[0;32mI (845) app_init: ESP-IDF:          v5.5.7[0m
+[0;32mI (849) efuse_init: Min chip rev:     v3.0[0m
+[0;32mI (853) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (857) efuse_init: Chip rev:         v3.2[0m
+[0;32mI (860) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (867) heap_init: At 4FF5CF00 len 0005E0C0 (376 KiB): RETENT_RAM[0m
+[0;32mI (873) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM[0m
+[0;32mI (878) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM[0m
+[0;32mI (883) heap_init: At 50108180 len 00007E80 (31 KiB): RTCRAM[0m
+[0;32mI (888) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM[0m
+[0;32mI (893) esp_psram: Adding pool of 32064K of PSRAM memory to heap allocator[0m
+[0;32mI (900) esp_psram: Adding pool of 33K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator[0m
+[0;32mI (911) esp_psram: Adding pool of 44K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator[0m
+[0;32mI (922) spi_flash: detected chip: gd[0m
+[0;32mI (925) spi_flash: flash io: qio[0m
+[0;32mI (928) host_init: ESP Hosted : Host chip_ip[18][0m
+[0;32mI (933) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120[0m
+[0;32mI (941) H_API: ** add_esp_wifi_remote_channels **[0m
+[0;32mI (946) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (952) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (958) H_SDIO_DRV: sdio_data_to_rx_buf_task started[0m
+[0;32mI (963) main_task: Started on CPU0[0m
+[0;32mI (966) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations[0m
+[0;32mI (973) main_task: Calling app_main()[0m
+[0;32mI (981) transport: Attempt connection with slave: retry[0][0m
+[0;33mW (982) H_SDIO_DRV: Reset slave using GPIO[54][0m
+[0;32mI (986) os_wrapper_esp: GPIO [54] configured[0m
+[0;32mI (2510) sdio_wrapper: SDIO master: Slot 1, Data-Lines: 4-bit Freq(KHz)[40000 KHz][0m
+[0;32mI (2510) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54][0m
+[0;32mI (2514) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1][0m
+[0;32mI (2553) sdio_wrapper: Function 0 Blocksize: 512[0m
+[0;32mI (2553) sdio_wrapper: Function 1 Blocksize: 512[0m
+[0;32mI (2653) H_SDIO_DRV: Card init success, TRANSPORT_RX_ACTIVE[0m
+[0;32mI (2653) transport: set_transport_state: 1[0m
+[0;32mI (2653) transport: Waiting for esp_hosted slave to be ready[0m
+[0;32mI (2658) H_SDIO_DRV: SDIO Host operating in STREAMING MODE[0m
+[0;32mI (2658) H_SDIO_DRV: Starting SDIO process rx task[0m
+[0;32mI (2661) H_SDIO_DRV: Open data path at slave[0m
+[0;32mI (2671) H_SDIO_DRV: Received ESP_PRIV_IF type message[0m
+[0;32mI (2674) transport: Received INIT event from ESP32 peripheral[0m
+[0;32mI (2680) transport: EVENT: 12[0m
+[0;32mI (2683) transport: Identified slave [esp32c6][0m
+[0;32mI (2687) transport: EVENT: 11[0m
+[0;32mI (2689) transport: capabilities: 0xd[0m
+[0;32mI (2693) transport: Features supported are:[0m
+[0;32mI (2697) transport: 	 * WLAN[0m
+[0;32mI (2699) transport: 	   - HCI over SDIO[0m
+[0;32mI (2703) transport: 	   - BLE only[0m
+[0;32mI (2706) transport: EVENT: 13[0m
+[0;33mW (2709) transport: Version mismatch: Host [2.13.0] > Co-proc [0.0.0] ==> Upgrade co-proc to avoid RPC timeouts[0m
+[0;33mW (2719) transport: Co-processor fw did not report transport size,[0m
+[0;33mW (2724) transport: and may not be compatible with host.[0m
+[0;33mW (2729) transport: Please update the co-processor firmware.[0m
+[0;32mI (2735) transport: ESP board type is : 13 [0m
+
+[0;33mW (2739) H_SDIO_DRV: co-processor's number of Tx buffers is not known[0m
+[0;33mW (2745) H_SDIO_DRV: rx buffers on host will be dynamically allocated: allocation attempt may fail[0m
+[0;32mI (2754) transport: Base transport is set-up, TRANSPORT_TX_ACTIVE[0m
+[0;32mI (2760) H_API: Transport active[0m
+[0;32mI (2763) transport: Slave chip Id[12][0m
+[0;32mI (2766) transport: raw_tp_dir[-], flow_ctrl: low[60] high[80][0m
+[0;32mI (2772) transport: transport_delayed_init[0m
+[0;32mI (2775) esp_cli: Registering command: crash[0m
+[0;32mI (2779) esp_cli: Registering command: reboot[0m
+[0;32mI (2783) esp_cli: Registering command: mem-dump[0m
+[0;32mI (2788) esp_cli: Registering command: task-dump[0m
+[0;32mI (2792) esp_cli: Registering command: cpu-dump[0m
+[0;32mI (2796) esp_cli: Registering command: heap-trace[0m
+[0;32mI (2801) esp_cli: Registering command: sock-dump[0m
+[0;32mI (2805) esp_cli: Registering command: host-power-save[0m
+[0;32mI (2810) hci_stub_drv: Host BT Support: Disabled[0m
+[0;32mI (2814) H_SDIO_DRV: Received INIT event[0m
+[0;32mI (2818) H_SDIO_DRV: Event type: 0x22[0m
+[0;32mI (2821) H_SDIO_DRV: Write thread started[0m
+[0;32mI (2958) RPC_WRAP: Coprocessor Boot-up[0m
+[0;32mI (3066) p4_captive_wifi: Switching to STA mode, connecting to 'Wifi Delia'[0m
+[0;32mI (3196) RPC_WRAP: ESP Event: wifi station started[0m
+[0;32mI (3209) H_API: esp_wifi_remote_connect[0m
+[0;32mI (6164) RPC_WRAP: ESP Event: Station mode: Connected[0m
+[0;32mI (6164) esp_wifi_remote: esp_wifi_internal_reg_rxcb: sta: 0x480546e4[0m
+[0;32mI (7670) esp_netif_handlers: sta ip: 192.168.1.19, mask: 255.255.255.0, gw: 192.168.1.1[0m
+[0;32mI (7670) p4_captive_wifi: Got IP: 192.168.1.19[0m
+[0;32mI (7670) p4_captive_wifi: Connected to Wifi Delia (IP 192.168.1.19)[0m
+[0;32mI (7677) p4_captive_wifi: HTTP server started[0m
+Guru Meditation Error: Core  0 panic'ed (Stack protection fault). 
+
+Detected in task "httpd" at 0x48022fc4
+Stack pointer: 0x4ff89980
+Stack bounds: 0x4ff8a404 - 0x4ff8b400
+
+
+Core  0 register dump:
+MEPC    : 0x4ff52bfe  RA      : 0x48022fd4  SP      : 0x4ff89980  GP      : 0x4ff55d00  
+TP      : 0x4ff8b3e0  T0      : 0xffffe7c0  T1      : 0x80808080  T2      : 0x00000034  
+S0/FP   : 0x4ffbe858  S1      : 0x00000002  A0      : 0x00000001  A1      : 0x00006000  
+A2      : 0x4ffbf760  A3      : 0x000000fb  A4      : 0x00000000  A5      : 0x00000000  
+A6      : 0xfffffffe  A7      : 0x00000003  S2      : 0x4ffbe8e4  S3      : 0x4ffbe8dc  
+S4      : 0x00000005  S5      : 0x4ffbe8dc  S6      : 0x00000080  S7      : 0x00000006  
+S8      : 0x00000270  S9      : 0x4ffbeb00  S10     : 0x4ffbe8dc  S11     : 0x00000002  
+T3      : 0xfefefeff  T4      : 0x00014000  T5      : 0x4ff8b248  T6      : 0x00000008  
+MSTATUS : 0x00011881  MTVEC   : 0x4ff40003  MCAUSE  : 0x0000001b  MTVAL   : 0x00000000  
+MHARTID : 0x00000000  
+
+add symbol table from file "C:\Espressif\ESP32-P4-Platform\examples\esp-idf\20_wifistationap\build\bootloader\bootloader.elf"
+0x4ff52bfe in calloc (nmemb=nmemb@entry=1, size=size@entry=24576) at C:/Espressif/frameworks/esp-idf-v5.5.7/components/newlib/src/heap.c:39
+39	{
+#0  0x4ff52bfe in calloc (nmemb=nmemb@entry=1, size=size@entry=24576) at C:/Espressif/frameworks/esp-idf-v5.5.7/components/newlib/src/heap.c:39
+#1  0x48022fd4 in root_get_handler (req=0x4ffbe8dc) at C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/main/station_example_main.c:408
+#2  0x00000000 in ?? ()
+Backtrace stopped: frame did not save the PC
+
+
+
+ELF file SHA256: 358121e3d
+
+Rebooting...
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x30f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4055a
+Core1 Saved PC:0x48001668
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1248
+load:0x4ffac2c0,len:0xf1c
+load:0x4ffaefc0,len:0x35d8
+entry 0x4ffac2c0
+[0;32mI (128) hex_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (128) hex_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (128) hex_psram: DriveStr.    : 0x00 (25 Ohm)[0m
+[0;32mI (129) hex_psram: dev id       : 0x03 (generation 4)[0m
+[0;32mI (134) hex_psram: density      : 0x07 (256 Mbit)[0m
+[0;32mI (138) hex_psram: good-die     : 0x06 (Pass)[0m
+[0;32mI (142) hex_psram: SRF          : 0x02 (Slow Refresh)[0m
+[0;32mI (147) hex_psram: BurstType    : 0x00 ( Wrap)[0m
+[0;32mI (151) hex_psram: BurstLen     : 0x03 (2048 Byte)[0m
+[0;32mI (156) hex_psram: BitMode      : 0x01 (X16 Mode)[0m
+[0;32mI (160) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)[0m
+[0;32mI (165) hex_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (169) MSPI Timing: Enter psram timing tuning[0m
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 200MHz
+[0;32mI (340) mmu_psram: .rodata xip on psram[0m
+[0;32mI (361) mmu_psram: .text xip on psram[0m
+[0;32mI (363) hex_psram: psram CS IO is dedicated[0m
+[0;32mI (363) cpu_start: Multicore app[0m
+[0;32mI (797) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (807) cpu_start: GPIO 38 and 37 are used as console UART I/O pins[0m
+[0;32mI (807) cpu_start: Pro cpu start user code[0m
+[0;32mI (807) cpu_start: cpu freq: 400000000 Hz[0m
+[0;32mI (809) app_init: Application information:[0m
+[0;32mI (813) app_init: Project name:     wifi_station[0m
+[0;32mI (817) app_init: App version:      e789f22[0m
+[0;32mI (821) app_init: Compile time:     Dec 23 2026 20:51:30[0m
+[0;32mI (826) app_init: ELF file SHA256:  358121e3d...[0m
+[0;32mI (830) app_init: ESP-IDF:          v5.5.7[0m
+[0;32mI (834) efuse_init: Min chip rev:     v3.0[0m
+[0;32mI (838) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (842) efuse_init: Chip rev:         v3.2[0m
+[0;32mI (846) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (852) heap_init: At 4FF5CF00 len 0005E0C0 (376 KiB): RETENT_RAM[0m
+[0;32mI (858) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM[0m
+[0;32mI (863) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM[0m
+[0;32mI (869) heap_init: At 50108180 len 00007E80 (31 KiB): RTCRAM[0m
+[0;32mI (874) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM[0m
+[0;32mI (879) esp_psram: Adding pool of 32064K of PSRAM memory to heap allocator[0m
+[0;32mI (885) esp_psram: Adding pool of 33K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator[0m
+[0;32mI (897) esp_psram: Adding pool of 44K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator[0m
+[0;32mI (908) spi_flash: detected chip: gd[0m
+[0;32mI (911) spi_flash: flash io: qio[0m
+[0;32mI (914) host_init: ESP Hosted : Host chip_ip[18][0m
+[0;32mI (918) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120[0m
+[0;32mI (926) H_API: ** add_esp_wifi_remote_channels **[0m
+[0;32mI (931) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (937) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (944) H_SDIO_DRV: sdio_data_to_rx_buf_task started[0m
+[0;32mI (949) main_task: Started on CPU0[0m
+[0;32mI (952) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations[0m
+[0;32mI (959) main_task: Calling app_main()[0m
+[0;32mI (967) transport: Attempt connection with slave: retry[0][0m
+[0;33mW (968) H_SDIO_DRV: Reset slave using GPIO[54][0m
+[0;32mI (972) os_wrapper_esp: GPIO [54] configured[0m
+[0;32mI (2496) sdio_wrapper: SDIO master: Slot 1, Data-Lines: 4-bit Freq(KHz)[40000 KHz][0m
+[0;32mI (2496) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54][0m
+[0;32mI (2500) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1][0m
+[0;32mI (2539) sdio_wrapper: Function 0 Blocksize: 512[0m
+[0;32mI (2539) sdio_wrapper: Function 1 Blocksize: 512[0m
+[0;32mI (2639) H_SDIO_DRV: Card init success, TRANSPORT_RX_ACTIVE[0m
+[0;32mI (2639) transport: set_transport_state: 1[0m
+[0;32mI (2639) transport: Waiting for esp_hosted slave to be ready[0m
+[0;32mI (2644) H_SDIO_DRV: SDIO Host operating in STREAMING MODE[0m
+[0;32mI (2644) H_SDIO_DRV: Starting SDIO process rx task[0m
+[0;32mI (2647) H_SDIO_DRV: Open data path at slave[0m
+[0;32mI (2657) H_SDIO_DRV: Received ESP_PRIV_IF type message[0m
+[0;32mI (2660) transport: Received INIT event from ESP32 peripheral[0m
+[0;32mI (2666) transport: EVENT: 12[0m
+[0;32mI (2669) transport: Identified slave [esp32c6][0m
+[0;32mI (2673) transport: EVENT: 11[0m
+[0;32mI (2675) transport: capabilities: 0xd[0m
+[0;32mI (2679) transport: Features supported are:[0m
+[0;32mI (2683) transport: 	 * WLAN[0m
+[0;32mI (2685) transport: 	   - HCI over SDIO[0m
+[0;32mI (2689) transport: 	   - BLE only[0m
+[0;32mI (2692) transport: EVENT: 13[0m
+[0;33mW (2695) transport: Version mismatch: Host [2.13.0] > Co-proc [0.0.0] ==> Upgrade co-proc to avoid RPC timeouts[0m
+[0;33mW (2705) transport: Co-processor fw did not report transport size,[0m
+[0;33mW (2710) transport: and may not be compatible with host.[0m
+[0;33mW (2715) transport: Please update the co-processor firmware.[0m
+[0;32mI (2721) transport: ESP board type is : 13 [0m
+
+[0;33mW (2725) H_SDIO_DRV: co-processor's number of Tx buffers is not known[0m
+[0;33mW (2731) H_SDIO_DRV: rx buffers on host will be dynamically allocated: allocation attempt may fail[0m
+[0;32mI (2740) transport: Base transport is set-up, TRANSPORT_TX_ACTIVE[0m
+[0;32mI (2746) H_API: Transport active[0m
+[0;32mI (2749) transport: Slave chip Id[12][0m
+[0;32mI (2752) transport: raw_tp_dir[-], flow_ctrl: low[60] high[80][0m
+[0;32mI (2758) transport: transport_delayed_init[0m
+[0;32mI (2761) esp_cli: Registering command: crash[0m
+[0;32mI (2765) esp_cli: Registering command: reboot[0m
+[0;32mI (2769) esp_cli: Registering command: mem-dump[0m
+[0;32mI (2774) esp_cli: Registering command: task-dump[0m
+[0;32mI (2778) esp_cli: Registering command: cpu-dump[0m
+[0;32mI (2782) esp_cli: Registering command: heap-trace[0m
+[0;32mI (2787) esp_cli: Registering command: sock-dump[0m
+[0;32mI (2791) esp_cli: Registering command: host-power-save[0m
+[0;32mI (2796) hci_stub_drv: Host BT Support: Disabled[0m
+[0;32mI (2800) H_SDIO_DRV: Received INIT event[0m
+[0;32mI (2804) H_SDIO_DRV: Event type: 0x22[0m
+[0;32mI (2807) H_SDIO_DRV: Write thread started[0m
+[0;32mI (2944) RPC_WRAP: Coprocessor Boot-up[0m
+[0;32mI (3052) p4_captive_wifi: Switching to STA mode, connecting to 'Wifi Delia'[0m
+[0;32mI (3209) RPC_WRAP: ESP Event: wifi station started[0m
+[0;32mI (3223) H_API: esp_wifi_remote_connect[0m
+[0;32mI (6205) RPC_WRAP: ESP Event: Station mode: Connected[0m
+[0;32mI (6205) esp_wifi_remote: esp_wifi_internal_reg_rxcb: sta: 0x480546e4[0m
+[0;32mI (7647) esp_netif_handlers: sta ip: 192.168.1.19, mask: 255.255.255.0, gw: 192.168.1.1[0m
+[0;32mI (7647) p4_captive_wifi: Got IP: 192.168.1.19[0m
+[0;32mI (7647) p4_captive_wifi: Connected to Wifi Delia (IP 192.168.1.19)[0m
+[0;32mI (7654) p4_captive_wifi: HTTP server started[0m
+Guru Meditation Error: Core  0 panic'ed (Stack protection fault). 
+
+Detected in task "httpd" at 0x48022fc4
+Stack pointer: 0x4ff89980
+Stack bounds: 0x4ff8a404 - 0x4ff8b400
+
+
+Core  0 register dump:
+MEPC    : 0x4ff52bfe  RA      : 0x48022fd4  SP      : 0x4ff89980  GP      : 0x4ff55d00  
+TP      : 0x4ff8b3e0  T0      : 0xffffe7c0  T1      : 0x80808080  T2      : 0x00000034  
+S0/FP   : 0x4ffbec84  S1      : 0x00000002  A0      : 0x00000001  A1      : 0x00006000  
+A2      : 0x4ffbf970  A3      : 0x000000fb  A4      : 0x00000000  A5      : 0x00000000  
+A6      : 0xfffffffe  A7      : 0x00000003  S2      : 0x4ffbed10  S3      : 0x4ffbed08  
+S4      : 0x00000005  S5      : 0x4ffbed08  S6      : 0x00000080  S7      : 0x00000006  
+S8      : 0x00000270  S9      : 0x4ffbef2c  S10     : 0x4ffbed08  S11     : 0x00000002  
+T3      : 0xfefefeff  T4      : 0x00014000  T5      : 0x4ff8b248  T6      : 0x00000008  
+MSTATUS : 0x00011881  MTVEC   : 0x4ff40003  MCAUSE  : 0x0000001b  MTVAL   : 0x00000000  
+MHARTID : 0x00000000  
+
+add symbol table from file "C:\Espressif\ESP32-P4-Platform\examples\esp-idf\20_wifistationap\build\bootloader\bootloader.elf"
+0x4ff52bfe in calloc (nmemb=nmemb@entry=1, size=size@entry=24576) at C:/Espressif/frameworks/esp-idf-v5.5.7/components/newlib/src/heap.c:39
+39	{
+#0  0x4ff52bfe in calloc (nmemb=nmemb@entry=1, size=size@entry=24576) at C:/Espressif/frameworks/esp-idf-v5.5.7/components/newlib/src/heap.c:39
+#1  0x48022fd4 in root_get_handler (req=0x4ffbed08) at C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/main/station_example_main.c:408
+#2  0x00000000 in ?? ()
+Backtrace stopped: frame did not save the PC
+
+
+
+ELF file SHA256: 358121e3d
+
+Rebooting...
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x30f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4055a
+Core1 Saved PC:0x48001668
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1248
+load:0x4ffac2c0,len:0xf1c
+load:0x4ffaefc0,len:0x35d8
+entry 0x4ffac2c0
+[0;32mI (128) hex_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (128) hex_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (128) hex_psram: DriveStr.    : 0x00 (25 Ohm)[0m
+[0;32mI (129) hex_psram: dev id       : 0x03 (generation 4)[0m
+[0;32mI (134) hex_psram: density      : 0x07 (256 Mbit)[0m
+[0;32mI (138) hex_psram: good-die     : 0x06 (Pass)[0m
+[0;32mI (142) hex_psram: SRF          : 0x02 (Slow Refresh)[0m
+[0;32mI (147) hex_psram: BurstType    : 0x00 ( Wrap)[0m
+[0;32mI (151) hex_psram: BurstLen     : 0x03 (2048 Byte)[0m
+[0;32mI (156) hex_psram: BitMode      : 0x01 (X16 Mode)[0m
+[0;32mI (160) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)[0m
+[0;32mI (165) hex_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (169) MSPI Timing: Enter psram timing tuning[0m
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 200MHz
+[0;32mI (340) mmu_psram: .rodata xip on psram[0m
+[0;32mI (361) mmu_psram: .text xip on psram[0m
+[0;32mI (363) hex_psram: psram CS IO is dedicated[0m
+[0;32mI (363) cpu_start: Multicore app[0m
+[0;32mI (797) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (807) cpu_start: GPIO 38 and 37 are used as console UART I/O pins[0m
+[0;32mI (807) cpu_start: Pro cpu start user code[0m
+[0;32mI (807) cpu_start: cpu freq: 400000000 Hz[0m
+[0;32mI (809) app_init: Application information:[0m
+[0;32mI (813) app_init: Project name:     wifi_station[0m
+[0;32mI (817) app_init: App version:      e789f22[0m
+[0;32mI (821) app_init: Compile time:     Dec 23 2026 20:51:30[0m
+[0;32mI (826) app_init: ELF file SHA256:  358121e3d...[0m
+[0;32mI (830) app_init: ESP-IDF:          v5.5.7[0m
+[0;32mI (834) efuse_init: Min chip rev:     v3.0[0m
+[0;32mI (838) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (842) efuse_init: Chip rev:         v3.2[0m
+[0;32mI (846) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (852) heap_init: At 4FF5CF00 len 0005E0C0 (376 KiB): RETENT_RAM[0m
+[0;32mI (858) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM[0m
+[0;32mI (863) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM[0m
+[0;32mI (869) heap_init: At 50108180 len 00007E80 (31 KiB): RTCRAM[0m
+[0;32mI (874) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM[0m
+[0;32mI (879) esp_psram: Adding pool of 32064K of PSRAM memory to heap allocator[0m
+[0;32mI (885) esp_psram: Adding pool of 33K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator[0m
+[0;32mI (897) esp_psram: Adding pool of 44K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator[0m
+[0;32mI (908) spi_flash: detected chip: gd[0m
+[0;32mI (911) spi_flash: flash io: qio[0m
+[0;32mI (914) host_init: ESP Hosted : Host chip_ip[18][0m
+[0;32mI (918) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120[0m
+[0;32mI (926) H_API: ** add_esp_wifi_remote_channels **[0m
+[0;32mI (931) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (937) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (944) H_SDIO_DRV: sdio_data_to_rx_buf_task started[0m
+[0;32mI (949) main_task: Started on CPU0[0m
+[0;32mI (952) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations[0m
+[0;32mI (959) main_task: Calling app_main()[0m
+[0;32mI (967) transport: Attempt connection with slave: retry[0][0m
+[0;33mW (968) H_SDIO_DRV: Reset slave using GPIO[54][0m
+[0;32mI (972) os_wrapper_esp: GPIO [54] configured[0m
+[0;32mI (2496) sdio_wrapper: SDIO master: Slot 1, Data-Lines: 4-bit Freq(KHz)[40000 KHz][0m
+[0;32mI (2496) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54][0m
+[0;32mI (2500) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1][0m
+[0;32mI (2539) sdio_wrapper: Function 0 Blocksize: 512[0m
+[0;32mI (2539) sdio_wrapper: Function 1 Blocksize: 512[0m
+[0;32mI (2639) H_SDIO_DRV: Card init success, TRANSPORT_RX_ACTIVE[0m
+[0;32mI (2639) transport: set_transport_state: 1[0m
+[0;32mI (2639) transport: Waiting for esp_hosted slave to be ready[0m
+[0;32mI (2644) H_SDIO_DRV: SDIO Host operating in STREAMING MODE[0m
+[0;32mI (2644) H_SDIO_DRV: Starting SDIO process rx task[0m
+[0;32mI (2647) H_SDIO_DRV: Open data path at slave[0m
+[0;32mI (2661) H_SDIO_DRV: Received ESP_PRIV_IF type message[0m
+[0;32mI (2661) transport: Received INIT event from ESP32 peripheral[0m
+[0;32mI (2666) transport: EVENT: 12[0m
+[0;32mI (2669) transport: Identified slave [esp32c6][0m
+[0;32mI (2673) transport: EVENT: 11[0m
+[0;32mI (2675) transport: capabilities: 0xd[0m
+[0;32mI (2679) transport: Features supported are:[0m
+[0;32mI (2683) transport: 	 * WLAN[0m
+[0;32mI (2685) transport: 	   - HCI over SDIO[0m
+[0;32mI (2689) transport: 	   - BLE only[0m
+[0;32mI (2692) transport: EVENT: 13[0m
+[0;33mW (2695) transport: Version mismatch: Host [2.13.0] > Co-proc [0.0.0] ==> Upgrade co-proc to avoid RPC timeouts[0m
+[0;33mW (2705) transport: Co-processor fw did not report transport size,[0m
+[0;33mW (2710) transport: and may not be compatible with host.[0m
+[0;33mW (2715) transport: Please update the co-processor firmware.[0m
+[0;32mI (2721) transport: ESP board type is : 13 [0m
+
+[0;33mW (2725) H_SDIO_DRV: co-processor's number of Tx buffers is not known[0m
+[0;33mW (2731) H_SDIO_DRV: rx buffers on host will be dynamically allocated: allocation attempt may fail[0m
+[0;32mI (2740) transport: Base transport is set-up, TRANSPORT_TX_ACTIVE[0m
+[0;32mI (2746) H_API: Transport active[0m
+[0;32mI (2749) transport: Slave chip Id[12][0m
+[0;32mI (2752) transport: raw_tp_dir[-], flow_ctrl: low[60] high[80][0m
+[0;32mI (2758) transport: transport_delayed_init[0m
+[0;32mI (2761) esp_cli: Registering command: crash[0m
+[0;32mI (2765) esp_cli: Registering command: reboot[0m
+[0;32mI (2769) esp_cli: Registering command: mem-dump[0m
+[0;32mI (2774) esp_cli: Registering command: task-dump[0m
+[0;32mI (2778) esp_cli: Registering command: cpu-dump[0m
+[0;32mI (2782) esp_cli: Registering command: heap-trace[0m
+[0;32mI (2787) esp_cli: Registering command: sock-dump[0m
+[0;32mI (2791) esp_cli: Registering command: host-power-save[0m
+[0;32mI (2796) hci_stub_drv: Host BT Support: Disabled[0m
+[0;32mI (2800) H_SDIO_DRV: Received INIT event[0m
+[0;32mI (2804) H_SDIO_DRV: Event type: 0x22[0m
+[0;32mI (2807) H_SDIO_DRV: Write thread started[0m
+[0;32mI (2944) RPC_WRAP: Coprocessor Boot-up[0m
+[0;32mI (3052) p4_captive_wifi: Switching to STA mode, connecting to 'Wifi Delia'[0m
+[0;32mI (3182) RPC_WRAP: ESP Event: wifi station started[0m
+[0;32mI (3196) H_API: esp_wifi_remote_connect[0m
+[0;32mI (6183) RPC_WRAP: ESP Event: Station mode: Connected[0m
+[0;32mI (6183) esp_wifi_remote: esp_wifi_internal_reg_rxcb: sta: 0x480546e4[0m
+[0;32mI (7691) esp_netif_handlers: sta ip: 192.168.1.19, mask: 255.255.255.0, gw: 192.168.1.1[0m
+[0;32mI (7691) p4_captive_wifi: Got IP: 192.168.1.19[0m
+[0;32mI (7691) p4_captive_wifi: Connected to Wifi Delia (IP 192.168.1.19)[0m
+[0;32mI (7698) p4_captive_wifi: HTTP server started[0m
+Guru Meditation Error: Core  0 panic'ed (Stack protection fault). 
+
+Detected in task "httpd" at 0x48022fc4
+Stack pointer: 0x4ff89980
+Stack bounds: 0x4ff8a404 - 0x4ff8b400
+
+
+Core  0 register dump:
+MEPC    : 0x4ff52bfe  RA      : 0x48022fd4  SP      : 0x4ff89980  GP      : 0x4ff55d00  
+TP      : 0x4ff8b3e0  T0      : 0xffffe7c0  T1      : 0x80808080  T2      : 0x00000034  
+S0/FP   : 0x4ffbee04  S1      : 0x00000002  A0      : 0x00000001  A1      : 0x00006000  
+A2      : 0x4ffbf978  A3      : 0x000000fb  A4      : 0x00000000  A5      : 0x00000000  
+A6      : 0xfffffffe  A7      : 0x00000003  S2      : 0x4ffbee90  S3      : 0x4ffbee88  
+S4      : 0x00000005  S5      : 0x4ffbee88  S6      : 0x00000080  S7      : 0x00000006  
+S8      : 0x00000270  S9      : 0x4ffbf0ac  S10     : 0x4ffbee88  S11     : 0x00000002  
+T3      : 0xfefefeff  T4      : 0x00014000  T5      : 0x4ff8b248  T6      : 0x00000008  
+MSTATUS : 0x00011881  MTVEC   : 0x4ff40003  MCAUSE  : 0x0000001b  MTVAL   : 0x00000000  
+MHARTID : 0x00000000  
+
+add symbol table from file "C:\Espressif\ESP32-P4-Platform\examples\esp-idf\20_wifistationap\build\bootloader\bootloader.elf"
+0x4ff52bfe in calloc (nmemb=nmemb@entry=1, size=size@entry=24576) at C:/Espressif/frameworks/esp-idf-v5.5.7/components/newlib/src/heap.c:39
+39	{
+#0  0x4ff52bfe in calloc (nmemb=nmemb@entry=1, size=size@entry=24576) at C:/Espressif/frameworks/esp-idf-v5.5.7/components/newlib/src/heap.c:39
+#1  0x48022fd4 in root_get_handler (req=0x4ffbee88) at C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/main/station_example_main.c:408
+#2  0x00000000 in ?? ()
+Backtrace stopped: frame did not save the PC
+
+
+
+ELF file SHA256: 358121e3d
+
+Rebooting...
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x30f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4055a
+Core1 Saved PC:0x48001668
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1248
+load:0x4ffac2c0,len:0xf1c
+load:0x4ffaefc0,len:0x35d8
+entry 0x4ffac2c0
+[0;32mI (128) hex_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (128) hex_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (128) hex_psram: DriveStr.    : 0x00 (25 Ohm)[0m
+[0;32mI (129) hex_psram: dev id       : 0x03 (generation 4)[0m
+[0;32mI (134) hex_psram: density      : 0x07 (256 Mbit)[0m
+[0;32mI (138) hex_psram: good-die     : 0x06 (Pass)[0m
+[0;32mI (142) hex_psram: SRF          : 0x02 (Slow Refresh)[0m
+[0;32mI (147) hex_psram: BurstType    : 0x00 ( Wrap)[0m
+[0;32mI (151) hex_psram: BurstLen     : 0x03 (2048 Byte)[0m
+[0;32mI (156) hex_psram: BitMode      : 0x01 (X16 Mode)[0m
+[0;32mI (160) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)[0m
+[0;32mI (165) hex_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (169) MSPI Timing: Enter psram timing tuning[0m
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 200MHz
+[0;32mI (340) mmu_psram: .rodata xip on psram[0m
+[0;32mI (361) mmu_psram: .text xip on psram[0m
+[0;32mI (363) hex_psram: psram CS IO is dedicated[0m
+[0;32mI (363) cpu_start: Multicore app[0m
+[0;32mI (797) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (807) cpu_start: GPIO 38 and 37 are used as console UART I/O pins[0m
+[0;32mI (807) cpu_start: Pro cpu start user code[0m
+[0;32mI (807) cpu_start: cpu freq: 400000000 Hz[0m
+[0;32mI (809) app_init: Application information:[0m
+[0;32mI (813) app_init: Project name:     wifi_station[0m
+[0;32mI (817) app_init: App version:      e789f22[0m
+[0;32mI (821) app_init: Compile time:     Dec 23 2026 20:51:30[0m
+[0;32mI (826) app_init: ELF file SHA256:  358121e3d...[0m
+[0;32mI (830) app_init: ESP-IDF:          v5.5.7[0m
+[0;32mI (834) efuse_init: Min chip rev:     v3.0[0m
+[0;32mI (838) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (842) efuse_init: Chip rev:         v3.2[0m
+[0;32mI (846) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (852) heap_init: At 4FF5CF00 len 0005E0C0 (376 KiB): RETENT_RAM[0m
+[0;32mI (858) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM[0m
+[0;32mI (863) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM[0m
+[0;32mI (869) heap_init: At 50108180 len 00007E80 (31 KiB): RTCRAM[0m
+[0;32mI (874) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM[0m
+[0;32mI (879) esp_psram: Adding pool of 32064K of PSRAM memory to heap allocator[0m
+[0;32mI (885) esp_psram: Adding pool of 33K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator[0m
+[0;32mI (897) esp_psram: Adding pool of 44K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator[0m
+[0;32mI (908) spi_flash: detected chip: gd[0m
+[0;32mI (911) spi_flash: flash io: qio[0m
+[0;32mI (914) host_init: ESP Hosted : Host chip_ip[18][0m
+[0;32mI (918) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120[0m
+[0;32mI (926) H_API: ** add_esp_wifi_remote_channels **[0m
+[0;32mI (931) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (937) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (944) H_SDIO_DRV: sdio_data_to_rx_buf_task started[0m
+[0;32mI (949) main_task: Started on CPU0[0m
+[0;32mI (952) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations[0m
+[0;32mI (959) main_task: Calling app_main()[0m
+[0;32mI (967) transport: Attempt connection with slave: retry[0][0m
+[0;33mW (968) H_SDIO_DRV: Reset slave using GPIO[54][0m
+[0;32mI (972) os_wrapper_esp: GPIO [54] configured[0m
+[0;32mI (2496) sdio_wrapper: SDIO master: Slot 1, Data-Lines: 4-bit Freq(KHz)[40000 KHz][0m
+[0;32mI (2496) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54][0m
+[0;32mI (2500) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1][0m
+[0;32mI (2539) sdio_wrapper: Function 0 Blocksize: 512[0m
+[0;32mI (2539) sdio_wrapper: Function 1 Blocksize: 512[0m
+[0;32mI (2639) H_SDIO_DRV: Card init success, TRANSPORT_RX_ACTIVE[0m
+[0;32mI (2639) transport: set_transport_state: 1[0m
+[0;32mI (2639) transport: Waiting for esp_hosted slave to be ready[0m
+[0;32mI (2644) H_SDIO_DRV: SDIO Host operating in STREAMING MODE[0m
+[0;32mI (2644) H_SDIO_DRV: Starting SDIO process rx task[0m
+[0;32mI (2647) H_SDIO_DRV: Open data path at slave[0m
+[0;32mI (2662) H_SDIO_DRV: Received ESP_PRIV_IF type message[0m
+[0;32mI (2662) transport: Received INIT event from ESP32 peripheral[0m
+[0;32mI (2666) transport: EVENT: 12[0m
+[0;32mI (2669) transport: Identified slave [esp32c6][0m
+[0;32mI (2673) transport: EVENT: 11[0m
+[0;32mI (2675) transport: capabilities: 0xd[0m
+[0;32mI (2679) transport: Features supported are:[0m
+[0;32mI (2683) transport: 	 * WLAN[0m
+[0;32mI (2685) transport: 	   - HCI over SDIO[0m
+[0;32mI (2689) transport: 	   - BLE only[0m
+[0;32mI (2692) transport: EVENT: 13[0m
+[0;33mW (2695) transport: Version mismatch: Host [2.13.0] > Co-proc [0.0.0] ==> Upgrade co-proc to avoid RPC timeouts[0m
+[0;33mW (2705) transport: Co-processor fw did not report transport size,[0m
+[0;33mW (2710) transport: and may not be compatible with host.[0m
+[0;33mW (2715) transport: Please update the co-processor firmware.[0m
+[0;32mI (2721) transport: ESP board type is : 13 [0m
+
+[0;33mW (2725) H_SDIO_DRV: co-processor's number of Tx buffers is not known[0m
+[0;33mW (2731) H_SDIO_DRV: rx buffers on host will be dynamically allocated: allocation attempt may fail[0m
+[0;32mI (2740) transport: Base transport is set-up, TRANSPORT_TX_ACTIVE[0m
+[0;32mI (2746) H_API: Transport active[0m
+[0;32mI (2749) transport: Slave chip Id[12][0m
+[0;32mI (2752) transport: raw_tp_dir[-], flow_ctrl: low[60] high[80][0m
+[0;32mI (2758) transport: transport_delayed_init[0m
+[0;32mI (2761) esp_cli: Registering command: crash[0m
+[0;32mI (2765) esp_cli: Registering command: reboot[0m
+[0;32mI (2769) esp_cli: Registering command: mem-dump[0m
+[0;32mI (2774) esp_cli: Registering command: task-dump[0m
+[0;32mI (2778) esp_cli: Registering command: cpu-dump[0m
+[0;32mI (2782) esp_cli: Registering command: heap-trace[0m
+[0;32mI (2787) esp_cli: Registering command: sock-dump[0m
+[0;32mI (2791) esp_cli: Registering command: host-power-save[0m
+[0;32mI (2796) hci_stub_drv: Host BT Support: Disabled[0m
+[0;32mI (2800) H_SDIO_DRV: Received INIT event[0m
+[0;32mI (2804) H_SDIO_DRV: Event type: 0x22[0m
+[0;32mI (2807) H_SDIO_DRV: Write thread started[0m
+[0;32mI (2944) RPC_WRAP: Coprocessor Boot-up[0m
+[0;32mI (3052) p4_captive_wifi: Switching to STA mode, connecting to 'Wifi Delia'[0m
+[0;32mI (3182) RPC_WRAP: ESP Event: wifi station started[0m
+[0;32mI (3196) H_API: esp_wifi_remote_connect[0m
+[0;32mI (6175) RPC_WRAP: ESP Event: Station mode: Connected[0m
+[0;32mI (6175) esp_wifi_remote: esp_wifi_internal_reg_rxcb: sta: 0x480546e4[0m
+[0;32mI (7847) esp_netif_handlers: sta ip: 192.168.1.19, mask: 255.255.255.0, gw: 192.168.1.1[0m
+[0;32mI (7847) p4_captive_wifi: Got IP: 192.168.1.19[0m
+[0;32mI (7847) p4_captive_wifi: Connected to Wifi Delia (IP 192.168.1.19)[0m
+[0;32mI (7854) p4_captive_wifi: HTTP server started[0m
+Guru Meditation Error: Core  0 panic'ed (Stack protection fault). 
+
+Detected in task "httpd" at 0x48022fc4
+Stack pointer: 0x4ff89980
+Stack bounds: 0x4ff8a404 - 0x4ff8b400
+
+
+Core  0 register dump:
+MEPC    : 0x4ff52bfe  RA      : 0x48022fd4  SP      : 0x4ff89980  GP      : 0x4ff55d00  
+TP      : 0x4ff8b3e0  T0      : 0xffffe7c0  T1      : 0x80808080  T2      : 0x00000034  
+S0/FP   : 0x4ffbe858  S1      : 0x00000002  A0      : 0x00000001  A1      : 0x00006000  
+A2      : 0x4ffbf760  A3      : 0x000000fb  A4      : 0x00000000  A5      : 0x00000000  
+A6      : 0xfffffffe  A7      : 0x00000003  S2      : 0x4ffbe8e4  S3      : 0x4ffbe8dc  
+S4      : 0x00000005  S5      : 0x4ffbe8dc  S6      : 0x00000080  S7      : 0x00000006  
+S8      : 0x00000270  S9      : 0x4ffbeb00  S10     : 0x4ffbe8dc  S11     : 0x00000002  
+T3      : 0xfefefeff  T4      : 0x00014000  T5      : 0x4ff8b248  T6      : 0x00000008  
+MSTATUS : 0x00011881  MTVEC   : 0x4ff40003  MCAUSE  : 0x0000001b  MTVAL   : 0x00000000  
+MHARTID : 0x00000000  
+
+add symbol table from file "C:\Espressif\ESP32-P4-Platform\examples\esp-idf\20_wifistationap\build\bootloader\bootloader.elf"
+0x4ff52bfe in calloc (nmemb=nmemb@entry=1, size=size@entry=24576) at C:/Espressif/frameworks/esp-idf-v5.5.7/components/newlib/src/heap.c:39
+39	{
+#0  0x4ff52bfe in calloc (nmemb=nmemb@entry=1, size=size@entry=24576) at C:/Espressif/frameworks/esp-idf-v5.5.7/components/newlib/src/heap.c:39
+#1  0x48022fd4 in root_get_handler (req=0x4ffbe8dc) at C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/main/station_example_main.c:408
+#2  0x00000000 in ?? ()
+Backtrace stopped: frame did not save the PC
+
+
+
+ELF file SHA256: 358121e3d
+
+Rebooting...
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x30f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4055a
+Core1 Saved PC:0x48001668
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1248
+load:0x4ffac2c0,len:0xf1c
+load:0x4ffaefc0,len:0x35d8
+entry 0x4ffac2c0
+[0;32mI (128) hex_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (128) hex_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (128) hex_psram: DriveStr.    : 0x00 (25 Ohm)[0m
+[0;32mI (129) hex_psram: dev id       : 0x03 (generation 4)[0m
+[0;32mI (134) hex_psram: density      : 0x07 (256 Mbit)[0m
+[0;32mI (138) hex_psram: good-die     : 0x06 (Pass)[0m
+[0;32mI (142) hex_psram: SRF          : 0x02 (Slow Refresh)[0m
+[0;32mI (147) hex_psram: BurstType    : 0x00 ( Wrap)[0m
+[0;32mI (151) hex_psram: BurstLen     : 0x03 (2048 Byte)[0m
+[0;32mI (156) hex_psram: BitMode      : 0x01 (X16 Mode)[0m
+[0;32mI (160) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)[0m
+[0;32mI (165) hex_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (169) MSPI Timing: Enter psram timing tuning[0m
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 200MHz
+[0;32mI (340) mmu_psram: .rodata xip on psram[0m
+[0;32mI (361) mmu_psram: .text xip on psram[0m
+[0;32mI (363) hex_psram: psram CS IO is dedicated[0m
+[0;32mI (363) cpu_start: Multicore app[0m
+[0;32mI (797) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (807) cpu_start: GPIO 38 and 37 are used as console UART I/O pins[0m
+[0;32mI (807) cpu_start: Pro cpu start user code[0m
+[0;32mI (807) cpu_start: cpu freq: 400000000 Hz[0m
+[0;32mI (809) app_init: Application information:[0m
+[0;32mI (813) app_init: Project name:     wifi_station[0m
+[0;32mI (817) app_init: App version:      e789f22[0m
+[0;32mI (821) app_init: Compile time:     Dec 23 2026 20:51:30[0m
+[0;32mI (826) app_init: ELF file SHA256:  358121e3d...[0m
+[0;32mI (830) app_init: ESP-IDF:          v5.5.7[0m
+[0;32mI (834) efuse_init: Min chip rev:     v3.0[0m
+[0;32mI (838) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (842) efuse_init: Chip rev:         v3.2[0m
+[0;32mI (846) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (852) heap_init: At 4FF5CF00 len 0005E0C0 (376 KiB): RETENT_RAM[0m
+[0;32mI (858) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM[0m
+[0;32mI (863) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM[0m
+[0;32mI (869) heap_init: At 50108180 len 00007E80 (31 KiB): RTCRAM[0m
+[0;32mI (874) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM[0m
+[0;32mI (879) esp_psram: Adding pool of 32064K of PSRAM memory to heap allocator[0m
+[0;32mI (885) esp_psram: Adding pool of 33K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator[0m
+[0;32mI (897) esp_psram: Adding pool of 44K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator[0m
+[0;32mI (908) spi_flash: detected chip: gd[0m
+[0;32mI (911) spi_flash: flash io: qio[0m
+[0;32mI (914) host_init: ESP Hosted : Host chip_ip[18][0m
+[0;32mI (918) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120[0m
+[0;32mI (926) H_API: ** add_esp_wifi_remote_channels **[0m
+[0;32mI (931) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (937) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (944) H_SDIO_DRV: sdio_data_to_rx_buf_task started[0m
+[0;32mI (949) main_task: Started on CPU0[0m
+[0;32mI (952) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations[0m
+[0;32mI (959) main_task: Calling app_main()[0m
+[0;32mI (967) transport: Attempt connection with slave: retry[0][0m
+[0;33mW (968) H_SDIO_DRV: Reset slave using GPIO[54][0m
+[0;32mI (972) os_wrapper_esp: GPIO [54] configured[0m
+[0;32mI (2496) sdio_wrapper: SDIO master: Slot 1, Data-Lines: 4-bit Freq(KHz)[40000 KHz][0m
+[0;32mI (2496) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54][0m
+[0;32mI (2500) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1][0m
+[0;32mI (2539) sdio_wrapper: Function 0 Blocksize: 512[0m
+[0;32mI (2539) sdio_wrapper: Function 1 Blocksize: 512[0m
+[0;32mI (2639) H_SDIO_DRV: Card init success, TRANSPORT_RX_ACTIVE[0m
+[0;32mI (2639) transport: set_transport_state: 1[0m
+[0;32mI (2639) transport: Waiting for esp_hosted slave to be ready[0m
+[0;32mI (2644) H_SDIO_DRV: SDIO Host operating in STREAMING MODE[0m
+[0;32mI (2644) H_SDIO_DRV: Starting SDIO process rx task[0m
+[0;32mI (2647) H_SDIO_DRV: Open data path at slave[0m
+[0;32mI (2660) H_SDIO_DRV: Received ESP_PRIV_IF type message[0m
+[0;32mI (2660) transport: Received INIT event from ESP32 peripheral[0m
+[0;32mI (2666) transport: EVENT: 12[0m
+[0;32mI (2669) transport: Identified slave [esp32c6][0m
+[0;32mI (2673) transport: EVENT: 11[0m
+[0;32mI (2675) transport: capabilities: 0xd[0m
+[0;32mI (2679) transport: Features supported are:[0m
+[0;32mI (2683) transport: 	 * WLAN[0m
+[0;32mI (2685) transport: 	   - HCI over SDIO[0m
+[0;32mI (2689) transport: 	   - BLE only[0m
+[0;32mI (2692) transport: EVENT: 13[0m
+[0;33mW (2695) transport: Version mismatch: Host [2.13.0] > Co-proc [0.0.0] ==> Upgrade co-proc to avoid RPC timeouts[0m
+[0;33mW (2705) transport: Co-processor fw did not report transport size,[0m
+[0;33mW (2710) transport: and may not be compatible with host.[0m
+[0;33mW (2715) transport: Please update the co-processor firmware.[0m
+[0;32mI (2721) transport: ESP board type is : 13 [0m
+
+[0;33mW (2725) H_SDIO_DRV: co-processor's number of Tx buffers is not known[0m
+[0;33mW (2731) H_SDIO_DRV: rx buffers on host will be dynamically allocated: allocation attempt may fail[0m
+[0;32mI (2740) transport: Base transport is set-up, TRANSPORT_TX_ACTIVE[0m
+[0;32mI (2746) H_API: Transport active[0m
+[0;32mI (2749) transport: Slave chip Id[12][0m
+[0;32mI (2752) transport: raw_tp_dir[-], flow_ctrl: low[60] high[80][0m
+[0;32mI (2758) transport: transport_delayed_init[0m
+[0;32mI (2761) esp_cli: Registering command: crash[0m
+[0;32mI (2765) esp_cli: Registering command: reboot[0m
+[0;32mI (2769) esp_cli: Registering command: mem-dump[0m
+[0;32mI (2774) esp_cli: Registering command: task-dump[0m
+[0;32mI (2778) esp_cli: Registering command: cpu-dump[0m
+[0;32mI (2782) esp_cli: Registering command: heap-trace[0m
+[0;32mI (2787) esp_cli: Registering command: sock-dump[0m
+[0;32mI (2791) esp_cli: Registering command: host-power-save[0m
+[0;32mI (2796) hci_stub_drv: Host BT Support: Disabled[0m
+[0;32mI (2800) H_SDIO_DRV: Received INIT event[0m
+[0;32mI (2804) H_SDIO_DRV: Event type: 0x22[0m
+[0;32mI (2807) H_SDIO_DRV: Write thread started[0m
+[0;32mI (2944) RPC_WRAP: Coprocessor Boot-up[0m
+[0;32mI (3052) p4_captive_wifi: Switching to STA mode, connecting to 'Wifi Delia'[0m
+[0;32mI (3182) RPC_WRAP: ESP Event: wifi station started[0m
+[0;32mI (3195) H_API: esp_wifi_remote_connect[0m
+[0;32mI (6175) RPC_WRAP: ESP Event: Station mode: Connected[0m
+[0;32mI (6175) esp_wifi_remote: esp_wifi_internal_reg_rxcb: sta: 0x480546e4[0m
+[0;32mI (7919) esp_netif_handlers: sta ip: 192.168.1.19, mask: 255.255.255.0, gw: 192.168.1.1[0m
+[0;32mI (7919) p4_captive_wifi: Got IP: 192.168.1.19[0m
+[0;32mI (7919) p4_captive_wifi: Connected to Wifi Delia (IP 192.168.1.19)[0m
+[0;32mI (7926) p4_captive_wifi: HTTP server started[0m

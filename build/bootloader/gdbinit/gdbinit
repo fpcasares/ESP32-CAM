@@ -1,0 +1,2 @@
+source C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader/gdbinit/symbols
+source C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader/gdbinit/connect
