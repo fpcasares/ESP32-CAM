@@ -1,51 +1,180 @@
-# Unreleased - Main Branch
-
+# Unreleased
 
 # Releases
 
-# $${\color{green} \text{2.13.1}}$$
+# $${\color{green} \text{3.1.0}}$$
 
-- when using SDIO Streaming mode, pre-allocate required Rx buffers on host to prevent transport failures due to failure to allocate memory during run-time
-  - transport is halted if there is not enough memory to pre-allocate the required Rx buffers
-  - required size of Rx buffers on host is set by the number of SDIO Tx buffers on the co-processor
-- added Kconfig option to disable Rx double buffering on host to save heap memory in SDIO Streaming Mode if required
-- host SPI-HD: report a Tx byte-count desync once as `ESP_HOSTED_EVENT_TRANSPORT_FAILURE` instead of logging it forever
-- slave SPI-HD: act on host power-save flags only after the length and checksum checks. A corrupted frame could reset the Tx byte count and stall host rx
-- host: stop the RPC threads before `esp_hosted_deinit()` frees the queues and semaphores they wait on. This removes a heap corruption on every deinit, and a stuck lock when a thread was deleted while it held one
+- cp/sdio: stream mode keeps 14 frames in flight on every target and advertises that depth, so the host staging slot is 14 × 1536 B. The in-flight depth no longer depends on the DMA descriptor size (ESP32 had dropped to 2 frames)
+- USB OTG transport (Experimental)
+  - host/cp: new USB OTG bus. The MCU is the USB host and the co-processor is the USB device. CDC-ACM carries the length-prefixed frames (RPC and data)
+  - ESP32-S31 is a co-processor target
+  - host examples: `sdkconfig.defaults.esp32p4.usb` builds an ESP32-P4 host against an ESP32-S31 co-processor on this bus in `examples/system/api_exerciser/mcu_host` and `examples/wifi/iperf/mcu_host`
+  - host/usb: the MCU host can use ESP-IDF `usb_host_cdc_acm` (default) or CherryUSB. Default is `usb_host_cdc_acm`
+  - docs: [USB OTG Host](design/usb-otg-host.md)
+- cp/sdio: the init event advertises the RX buffer, as a count of 1536-byte frames, in packet and software-aggregation mode. It no longer sends `EH_TRANSPORT_CP_SDIO_TX_Q_SIZE`. The Kconfig option is unused and kept so existing sdkconfigs still parse
+- host/sdio: streaming RX staging buffers are sized from the co-processor TX capacity when INIT arrives. The read task allocates them once, after every staging slot has been drained, so a buffer still in use is not freed. `ESP_HOSTED_HOST_SDIO_RX_STAGING_SLOTS=1` keeps a single buffer and the read waits until it has been copied out
+- host/sdio: optional DMA mempool for packet buffers (`ESP_HOSTED_HOST_SDIO_USE_MEMPOOL`, off by default) when a 1536-byte DMA allocation fails on a fragmented heap
+- cp: add ESP32-S31 as co-processor on SPI full-duplex, SPI half-duplex and UART. ESP32-S31 has no SDIO slave
+- cp/bt: ESP32-S31 Bluetooth: BLE and Classic BT (BR/EDR) over hosted HCI, and HCI over a dedicated UART (H4). With a Bluedroid host on a dedicated UART, ESP32-S31 needs ESP-IDF with commit `64018e19824` (v6.2 or later)
+- cp/bt: with HCI over a dedicated UART, the co-processor starts the Bluetooth controller itself. Before, the controller started only after a host RPC, which a standard HCI host does not send
+- cp/bt: `ESP_HOSTED_CP_AUTO_STOP_BT_ON_HOSTED_DEINIT` stops and deinits the Bluetooth controller, but no longer releases the controller memory. Bluetooth can start again on the next hosted init. To release the memory, call `eh_cp_bt_deinit(true)` on the co-processor, or `eh_host_bt_controller_deinit(true)` on the host (RPC v2). After a release, Bluetooth cannot start until reboot
+- examples/bt: the UART HCI hosts drop bytes that are not an H4 packet type and continue. Before, a stray byte at boot stopped the host with an assert
+- examples/bt: the NimBLE UART HCI host opens the UART after NimBLE is initialized, and NimBLE handles an HCI Hardware Error event. Before, an early event stopped the host
+- host/spi: TCP TX no longer stalls with `CONFIG_LWIP_TCPIP_CORE_LOCKING_INPUT=y`. A new task, `eh_spi_wifi_rx`, delivers Wi-Fi RX frames. When its queue is full, the frame is dropped and `wifi rx queue full` is logged
+- host/spi: RPC and host caps frames are sent before data, so a data flood no longer blocks `raw_tp stop` or an RPC request
+- cp/sdio: enabled SDIO packet mode operation
+- host/task: removed division by sizeof(StackType_t). In IDF, the stack size should be specified as bytes
+- host: with `CONFIG_ESP_HOSTED_DFLT_TASK_FROM_SPIRAM=y`, starting a detached Hosted task no longer corrupts the heap ([#254](https://github.com/espressif/esp-hosted-mcu/issues/254))
+- openthread: hosted OpenThread carries spinel over the ESP-Hosted transport (SPI, SDIO, SPI-HD or UART) as `ESP_AUX_IF` frames. It needs an ESP-IDF with the OpenThread custom transport: `CONFIG_OPENTHREAD_RCP_CUSTOM` on the co-processor and `CONFIG_OPENTHREAD_RADIO_SPINEL_CUSTOM` on the host
+- openthread: hosted OpenThread no longer has a dedicated UART option. The co-processor options `ESP_HOSTED_OT_TRANSPORT_HOSTED`, `ESP_HOSTED_OT_TRANSPORT_UART` and `ESP_HOSTED_OT_UART_*`, and the host options `ESP_HOSTED_OT_HOST_TRANSPORT_*` and `ESP_HOSTED_OT_HOST_UART_*`, are gone, and so are `eh_host_port_openthread_get_radio_config()` (`esp_hosted_openthread_get_radio_config()`) and the types `esp_hosted_openthread_radio_config_t`, `esp_hosted_openthread_uart_config_t`, `esp_hosted_openthread_radio_transport_t` and `HOSTED_OPENTHREAD_TRANSPORT_*`. For spinel on a dedicated UART, use standard OpenThread as in ESP-IDF `ot_rcp` / `ot_cli` (the ESP-Hosted OpenThread feature stays inactive on that link); on the co-processor, set `CONFIG_OPENTHREAD_RCP_UART=y` and start the RCP from the app (the `rcp_on_hosted_cp` and Zigbee co-processor examples do this from `EXAMPLE_RCP_UART_*`); on the host, set `CONFIG_OPENTHREAD_RADIO_SPINEL_UART=y` and copy the UART port, pins and baud rate into `ESP_OPENTHREAD_DEFAULT_RADIO_CONFIG()`. Standard OpenThread needs no ESP-Hosted RPC
+- openthread: the host gets `ESP_ERR_NOT_SUPPORTED` from `eh_host_openthread_rcp_start()` if the co-processor does not run hosted OpenThread
+- openthread: `ESP_HOSTED_OPENTHREAD_RADIO_CONFIG()` gives the hosted OpenThread radio configuration. The cli and border_router host examples use the ESP-IDF example code with this macro
+- openthread: `eh_host_openthread_rcp_start()` can be called more than once. The first spinel write calls it. On the co-processor, start also does init, and init does not change a started RCP
+- zigbee: the thermostat example uses standard OpenThread RCP firmware on the co-processor, with spinel on a dedicated UART, and no ESP-Hosted OpenThread RPC
+- new interface type `ESP_AUX_IF` (wire value 7) for auxiliary streams. The `pkt_type` header byte selects the stream (`eh_aux_type_t`). Co-processor API: `eh_cp_register_aux_rx_cb()`. Host API: `eh_host_transport_add_aux_channel()` and `eh_host_transport_aux_tx()`
+- `ESP_ETH_IF` is renamed to `ESP_AUX_IF`. `ESP_ETH_IF` was never sent. Code that uses the name `ESP_ETH_IF` must change it
+- host: a frame with an `if_type` that has no handler is now dropped. Before, the host parsed it as an RPC message
+- co-processor: a frame from the host with an `if_type` that has no handler is now logged
 
-# $${\color{green} \text{2.13.0}}$$
+# $${\color{green} \text{3.0.10}}$$
 
-- remove the use of `strlen` in RPC calls to data that are not C strings in STA and AP configs
-- do OTA using `OTA_WITH_SEQUENTIAL_WRITES` instead of `OTA_SIZE_UNKNOWN`. This removes the pause at start of OTA (pause while erasing flash partition) giving a 'smoother' OTA experience
-- remove C99 formatting features (`%z`) not supported by Newlib Nano library
-- add support for 128 byte L2 cache line size
-  - host transport size is now set to 1536 bytes
-  - older co-processors with transport size of 1600 bytes (SPI, UART transports) can still operate with new host code
-  - update the co-processors to reduce the transport size to 1536 bytes, saving some memory
+- host/spi_hd: report a Tx byte-count desync once as `EH_HOST_EVENT_TRANSPORT_FAILURE` instead of logging it forever
+- frame: ignore flags on dummy frames. A corrupted SPI-FD idle frame could make the co-processor act on a power-save flag
+- frame: trust power-save flags on a header-only frame only if its checksum holds. A corrupted frame could reset the SPI-HD co-processor Tx byte count and stall host rx
+- wifi: support new IDF Wi-Fi fields `privacy_enhancements`, `rmac_auto_reset_int`, `wifi_task_stack_size`,
+  `max_offchan_duration_ms` and `max_bandwidth_negotiation_enabled_2g/5g`
+- host/wifi: `max_bandwidth_negotiation_enabled_2g/5g` builds only where the IDF headers have them (IDF v5.5.6, v6.0.4, v6.1.1 or later)
+- wifi: `esp_wifi_set_okc_support()` now reaches the co-processor; it needs IDF v5.5 or later on both sides
+- cp: builds on IDF v5.3.4+ and v5.4.3+ no longer reference `esp_wifi_set_okc_support()`, which IDF has only from v5.5
+- cp: `esp_eap_client_set_eap_methods()` works on IDF v5.3.4+, v5.4.3+ and v5.5.1+; before, only on v5.4.3+ within v5.4
+- cp: `wifi_ap_config_t::transition_disable` is carried on IDF v5.3.3+ within v5.3, as on the host
+- cp/ota: OTA begin no longer erases the whole partition up front, so it no longer stalls for seconds or times out the RPC
+- host/sdio: card init retries no longer fail with `can't acquire the channel` on the on-chip LDO
+- host/sdio: 1-bit SDIO host builds work again ([#245](https://github.com/espressif/esp-hosted-mcu/issues/245))
+- host/spi_hd: 2-line and 4-line builds now use 2/4 data lines; before, every transfer ran on 1 line
+- spi_hd: 1-line mode uses D0 only, as in 2.x; the co-processor needs ESP-IDF v6.0.3 / v6.1 or later
+- cp: the GPIO expander no longer touches the transport reset pin; SDIO speed and timing options now take effect
+- bt (co-processor): drop `ESP_HOSTED_CP_BT_STACK_ENABLED`; a BT host stack on the co-processor now needs `ESP_HOSTED_CP_FEAT_BT=n`
+- cp/heartbeat: no heartbeat while the host is in power save, so it no longer wakes the host every interval
+- cp/heartbeat: interval is 1 s – 7 days; out-of-range is rejected, not clamped
+- rf-cert: new optional feature giving the host the ESP-IDF PHY certification test APIs over RPC, for Wi-Fi and BLE. Off by default
+- rf-cert: new console with the ESP-IDF `phy/cert_test` command set, and `examples/rf_cert`
+- examples/zigbee: builds on IDF 6.1
+- cp/wifi: new `ESP_HOSTED_CP_FEAT_WIFI_EXT_EAP_FAST`; EAP-FAST needs the internal TLS client
+- host (Linux): builds again; `akm_dpp` is used only on ESP-IDF builds
+- bt/nimble: NimBLE host builds link on IDF 6.x
+- host/sdio: the max-frequency warning reports the clock in use after a runtime `set_config`
+- host: with `ESP_HOSTED_HOST_AUTO_FEAT_INIT=n`, no feature auto-init code is built or linked
+- proto: no protobuf names in flash (~38 KB smaller CP and host images); host logs show short RPC names
+- host/uart, host/spi: data the co-processor sent before its reset is no longer taken as the new link
+- host/uart: replies are read as they arrive; no 100 ms read timeout per short reply
+- host: SPI, SPI-HD and UART now use the transport config set with `esp_hosted_*_set_config()` (they used the Kconfig values); a new config is accepted after `esp_hosted_deinit()`
+- examples: a P4 host defaults to the P4 Function EV board with a C6 co-processor, and to the P4X Function EV board with a C5 co-processor
+- examples: `mcu_transport_config` shows a staged manual bring-up (auto-init off) against a Wi-Fi + BLE co-processor
+- nw_split: the host app gets one `IP_EVENT_STA_GOT_IP` per lease, and only the DHCP owner (host or co-processor) runs a DHCP client on the shared MAC
+- host/wifi: STA events reach the app only after its `esp_wifi_start()`; `esp_wifi_stop()` stops the STA netif in every netif mode
+- cp/wifi: a STA config set while Wi-Fi is stopped is applied at once, not cached
+- host/wifi: at `esp_wifi_start()`, the host adopts a co-processor link that is already up only with network split
 
-# $${\color{green} \text{2.12.13}}$$
+# $${\color{green} \text{3.0.9}}$$
 
-- host: protected access to sync and async response tables and uid incrementing with mutex locks
-- co-processor: added Tx retry and statistic counters for AP interface. Corrected STA interface to only retry on `ESP_ERR_NO_MEM`.
-- co-processor: added Kconfig setting for number of Tx retries, default changed from 1 retry to 5.
-- make co-processor BT controller `init()` and `enable()` idempotent
-- bugfix: drop received HCI packet if host BT stack is not yet ready
-  - this can happen when host is in deep sleep, and co-processor receives a HCI packet
-- added extern "C" linkage guards around public headers
-- bugfix: check that sync semaphore is valid before attempting to destroy it
-- added `app_update` component to build co-processor with master branch
-- fixed using PSRAM as mempool buffers for SPI-FD and SPI-HD transports
-- used queue sizes from Kconfig for tx/rx queues in SPI-FD driver
-- bugfix: changed `#ifdef H_PEER_DATA_TRANSFER` to `#if H_PEER_DATA_TRANSFER` to fix build errors when Peer Data Transfer feature is disabled.
-- fixed transport restart for SPI-HD and UART transports
-- fixed RPC response parse failures being reported as success, which could crash the host in `esp_wifi_sta_get_ap_info()`
-- fixed RPC serial reassembly stalling the RX datapath when an RPC handler is slow
+- cp/host_ps: under network split, a sleeping host is no longer woken by IPv4 or IPv6 multicast, or IPv4 broadcast
+
+# $${\color{green} \text{3.0.8}}$$
+
+- nw_split: the lwIP source-port hook now reaches the build, so co-processor sockets stay inside the configured split range
+- host/power_save: the auto-enter timer puts the host into deep sleep
+- host: `ESP_HOSTED_VERSION_*` report the component version
+- host: removed the slave-reset polarity Kconfig options; reset now always parks the pin HIGH
+- wifi: carry ssid and password at full width, and return the AP-record, station, iTWT, country 5G-mask, scan-coex and WPA3 fields the RPCs dropped
+- cp/rpc: bound the host-supplied scan record count before allocating
+- cp: deinit returns every resource, so init/deinit cycles no longer leak
+- throughput: host/sdio yields instead of busy-waiting the credit budget, and cp/wifi matches native buffers and retries TX when the pool is full
+- cp/transport: reserve the SDIO bus pins and the host-wake pin
+- host/transport: new Kconfig-gated packet stats for the SDIO datapath
+- newlib-nano: dropped the printf and scanf specifiers it cannot parse, across host, co-processor and examples
+
+# $${\color{green} \text{3.0.7}}$$
+
+- host: updated OpenThread host configuration for UART Tx and Rx, and OpenThread document
+- host: fix memory leak by saving allocated GPIO ISRs in a list when enabled. GPIO ISR is deallocated from list and freed when disabled.
+- repo: 3.x moves to `espressif/esp-hosted-mcu` `main`; 2.x continues on `release/v2.x`
+- ci: the pipeline tags the release and pushes to GitHub; the registry publishes from a `v3.*` tag instead of a branch push
+
+# $${\color{green} \text{3.0.6}}$$
+
+- bt: renamed the host BT stack adapter + API `esp_hosted_bt_stack*` → `esp_hosted_bt_host_stack*` (component, header, `setup()`/`teardown()`, `ESP_HOSTED_BT_HOST_STACK_CONFIG_*`); no back-compat
+- bt (co-processor): Kconfig `ESP_HOSTED_BT_STACK_ENABLED` → `ESP_HOSTED_CP_BT_STACK_ENABLED`; no back-compat
+- examples/bt: new `esp_hosted_custom/hci_demo` — bring-your-own BT stack (raw HCI via the custom path) showcase + test
+- docs: new public host API reference — [`docs/api-reference.md`](api-reference.md)
+- ci: premerge gate ran a missing `.py`; now `bash tools/check_override_path_depth.sh`
+
+# $${\color{green} \text{3.0.5}}$$
+
+- host: drop the backward `esp_wifi_remote` dependency — its header now resolves transitively via `esp_wifi` (`app -> esp_wifi_remote -> esp_hosted`); non-ESP hosts unchanged
+- host/power: use `ESP_EXT1_WAKEUP_ANY_LOW` on post-ESP32 targets; keep `ALL_LOW` on ESP32
+
+# $${\color{green} \text{3.0.4}}$$
+
+- forbid enabling `esp_hosted` when CONFIG_ESP_HOST_WIFI_ENABLED=y
+- fixed Wi-Fi DPP feature on co-processor
+- **note:** DPP works only on ESP-IDF v5.5 and above with no or NULL supplicant callback
+
+# $${\color{green} \text{3.0.3}}$$
+
+- IDF 6.1+: skip PRIVATE-linking the source-less `esp_wifi_remote` shim (was a fatal configure error)
+- fix auto-init worker-task leak across CP deinit/re-init cycles
+- `shut_down_cp_when_unused` example: drop host power-save config
+- light-sleep example: gate peripheral power-down on SoC support
+- clear `esp_wifi_remote` channels on deinit; wakeup-GPIO pull matches idle level
+- add 10-cycle CP cold-boot soak test (heap-poisoned)
+
+# $${\color{green} \text{3.0.2}}$$
+
+- dev-board support: P4x-C5, P4-EYE, M5Stack Tab5, and P4 C5/C6/C61 core boards (per-board GPIO defaults)
+- iTWT auto-enabled on Wi-Fi 6 coprocessors; iTWT console commands added to the api_exerciser
+- registry publish: strip bundled local-component deps so examples resolve from the copied `components/`
+- pre-commit: added codespell spell-check; version header auto-syncs from `idf_component.yml`
+
+# $${\color{green} \text{3.0.1}}$$
+
+- registry cp/host example READMEs generated from the top README at publish time
+- added `wifi/iperf` coprocessor example
+- network-split examples use the shared `esp_hosted_examples_common` helper
+- board-agnostic example configs; dropped orphaned `sdkconfig.ci*` files
+- idempotent event-loop / netif init with default-netif wrappers
+- feature-descriptor linker placement fixes (ldgen, section alignment)
+- SDIO SW_AGGR build fails early on an unpatched ESP-IDF
+- UART and SPI-FD default the CP reset line to active-low
+- network-split code gated on the host feature, not a CP-only symbol
+- renamed board choice `ESP_HOST_DEV_BOARD` to `ESP_HOSTED_DEV_BOARD`
+- silenced benign multiple-definition report; dropped dead BT-UART symbols
+- emu test parity (spi_fd, OTA); physical-core-aware `--jobs`
+- default to ESP-IDF v6.0.2
+- portable semaphore semantics (0 = poll, WAIT_FOREVER = block)
 
 
-# $${\color{green} \text{2.12.12}}$$
+# $${\color{cyan} \text{3.0.0}}$$
 
-- fixed sdio incorrect identification of all-ones bus read
-- removed memory leaks caused by mempool
+### Migration and compatibility
+
+- unified the supported MCU and Linux host/co-processor stacks
+- added a migration guide for MCU 2.x release candidates and Linux FG 1.x/2.x
+- added build-time legacy Linux compatibility images:
+  - FG 1.x: `CONFIG_ESP_HOSTED_CP_LINUX_PEER_FG_V1`
+  - FG 2.x: `CONFIG_ESP_HOSTED_CP_LINUX_PEER_FG_V2`
+- current Linux and MCU builds use RPC-V2; legacy Linux compatibility images
+  use RPC-V1 (`ctrlResp` / `ctrlEvnt`) and legacy wire interface IDs
+- ESP-Hosted-FG is fully migrated; ESP-Hosted-NG is not fully migrated
+
+### Release documentation
+
+- added migration, pending-items, and license-inventory documentation
+
+### ESP-IDF setup
+
+- `set-idf-path <dir>` reuses that SDK, checks patch state, and directs the user to `patch-idf` before a co-processor build when needed
+
 
 # $${\color{green} \text{2.12.11}}$$
 
@@ -316,7 +445,7 @@ Minor fixes: const qualifier violations while building
 - remove double freeing of buffer if `chan_arr[buf_handle->if_type]->rx()` fails. Underlying rx function will free the memory
 
 > [!WARNING]
-> This version of ESP-Hosted onwards must be used with wifi-remote component v1.3.1 or greater. See the [Migration Guide](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/migration_guide.md) for more information.
+> This version of ESP-Hosted onwards must be used with wifi-remote component v1.3.1 or greater. See the [Migration Guide](docs/migration.md) for more information.
 
 # $${\color{cyan} \text{2.10.0}}$$
 
@@ -412,7 +541,7 @@ Before adoption, concise the event names from full string COPROCESSOR to just CP
 
 ## Features: Light Sleep Integration & Documentation
 
-- **Light Sleep Documentation**: Added comprehensive [Light Sleep Integration Guide](https://www.google.com/search?q=https://github.com/espressif/esp-hosted-mcu/blob/main/docs/slave_light_sleep.md) detailing the handshake between host power states and slave light sleep.
+- **Light Sleep Documentation**: Added light-sleep integration guidance for the host/co-processor handshake.
 - **Smart Wakeup Demo**: Added a new demo showcasing the slave waking the host MCU using specific network triggers (UDP packets).
   - Example: `examples/host_network_split__power_save/host_wakeup_demo_using_udp_packet`
 
@@ -497,7 +626,7 @@ Configuration:
 This major update allows the **Host MCU** and the **ESP Slave** to share a **single IP address** while running independent network stacks. This is ideal for low-power products where the Slave handles background tasks while the Host sleeps.
 
 - Disabled by default. Enable using `CONFIG_ESP_HOSTED_NETWORK_SPLIT_ENABLED` config
-- **Documentation**: [Network Split Guide](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/feature_network_split.md).
+- **Documentation**: [Network Split Guide](docs/features/network-split.md).
 
 ## Example: [Network Split with Host Power Save Example](https://components.espressif.com/components/espressif/esp_hosted/examples/host_network_split__power_save)
 
@@ -510,7 +639,7 @@ This major update allows the **Host MCU** and the **ESP Slave** to share a **sin
 - iperf Performance
   - Demo of sharing same port: Port `5001` is shared smartly, allowing performance testing on either stack (at a time) without reconfiguring.
 - Low-Power Support
-  - (Optionally) Deeply integrated with [Host Power Save](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/feature_host_power_save.md)
+  - (Optionally) Deeply integrated with [Host Power Save](docs/features/power-save.md)
 - Smart Wakeup demo
   - The Slave can "wake up" the Host when it receives specific traffic or an MQTT message containing the `"wakeup-host"` string.
 - **Collision Prevention**
@@ -551,7 +680,7 @@ ESP Component Registry Release: [2.8.0](https://components.espressif.com/compone
 
 ## Bug Fixes
 
-Restructured the ESP-Hosted-MCU commits
+Restructured the predecessor MCU commits.
 
 # $${\color{red} \text{2.6.8}}$$
 
@@ -698,7 +827,7 @@ Minor fixes in Slave OTA example
 ## Features
 
 - Add support to get and set the BT Controller Mac Address
-- To support set BT Controller Mac Address, BT Controller is now disabled by default on the co-processor, and host must enable the BT Controller. See [Initializing the Bluetooth Controller](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/bluetooth_design.md#31-initializing-the-bluetooth-controller) for details
+- To support set BT Controller Mac Address, BT Controller is now disabled by default on the co-processor, and host must enable the BT Controller. See [Initializing the Bluetooth Controller](docs/features/bluetooth.md#31-initializing-the-bluetooth-controller) for details
 - Updated all ESP-Hosted BT related examples to account for new BT Controller behaviour
 
 ## APIs added
@@ -729,7 +858,7 @@ Minor fixes in Slave OTA example
 
 - Add support for Wi-Fi Easy Connect (DPP)
 - [Espressif documentation](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/network/esp_dpp.html) on Wi-Fi Easy Connect (DPP)
-- [ESP-Hosted Enrollee Example](https://github.com/espressif/esp-hosted-mcu/tree/main/examples/host_wifi_easy_connect_dpp_enrollee) using DPP to securely onboard a ESP32P4 with C6 board to a network with the help of a QR code and an Android 10+ device
+- [ESP-Hosted Enrollee Example](examples/wifi/dpp/README.md) using DPP to securely onboard a ESP32P4 with C6 board to a network with the help of a QR code and an Android 10+ device
 
 ## APIs added
 

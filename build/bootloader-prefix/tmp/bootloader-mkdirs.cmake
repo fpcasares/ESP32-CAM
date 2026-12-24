@@ -10,18 +10,18 @@ if(NOT EXISTS "C:/Espressif/frameworks/esp-idf-v5.5.7/components/bootloader/subp
   file(MAKE_DIRECTORY "C:/Espressif/frameworks/esp-idf-v5.5.7/components/bootloader/subproject")
 endif()
 file(MAKE_DIRECTORY
-  "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader"
-  "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix"
-  "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/tmp"
-  "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp"
-  "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src"
-  "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp"
+  "C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader"
+  "C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix"
+  "C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/tmp"
+  "C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp"
+  "C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src"
+  "C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp"
 )
 
 set(configSubDirs )
 foreach(subDir IN LISTS configSubDirs)
-    file(MAKE_DIRECTORY "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp/${subDir}")
+    file(MAKE_DIRECTORY "C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp/${subDir}")
 endforeach()
 if(cfgdir)
-  file(MAKE_DIRECTORY "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp${cfgdir}") # cfgdir has leading slash
+  file(MAKE_DIRECTORY "C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp${cfgdir}") # cfgdir has leading slash
 endif()

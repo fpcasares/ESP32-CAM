@@ -66,8 +66,21 @@ MEMORY
    */
   /* SPM */
   spm_idram_seg (RX) : org = 0x30100000, len = 0x2000
-  /* PSRAM mapped instruction data */
-  irom_seg (RX) : org = 0x48000020, len = (0x10000 << 10) - 0x20
+  /* Flash mapped instruction data */
+  irom_seg (RX) : org = 0x40000020, len = (0x10000 << 10) - 0x20
+  /**
+
+   * (0x20 offset above is a convenience for the app binary image generation.
+
+   * Flash cache has 64KB pages. The .bin file which is flashed to the chip
+
+   * has a 0x18 byte file header, and each segment has a 0x08 byte segment
+
+   * header. Setting this offset makes it simple to meet the flash cache MMU's
+
+   * constraint that (paddr % 64KB == vaddr % 64KB).)
+
+   */
   /**
 
    * Shared data RAM, excluding memory reserved for ROM bss/data/stack.
@@ -75,18 +88,18 @@ MEMORY
    * Enabling Bluetooth & Trace Memory features in menuconfig will decrease the amount of RAM available.
 
    */
-  sram_seg (RWX) : org = (0x4FF00000 + 0x40000), len = ((0x4FFAEFC0) - (0x4FF00000 + 0x40000))
-  /* PSRAM mapped constant data */
-  drom_seg (R) : org = 0x48000020, len = (0x10000 << 10) - 0x20
+  sram_seg (RWX) : org = (0x4FF00000 + 0x20000), len = ((0x4FFAEFC0) - (0x4FF00000 + 0x20000))
+  /* Flash mapped constant data */
+  drom_seg (R) : org = 0x40000020, len = (0x10000 << 10) - 0x20
   /* (See irom_seg for meaning of 0x20 offset in the above.) */
   /* Used to store the deep sleep workaround code of P4 rev3.0. The reset vector will be set here before the chip enters sleep. */
-  rev3_mspi_workaround_seg(RWX) : org = 0x50108000, len = 0x100
+  rev3_mspi_workaround_seg(RWX) : org = 0x50108000, len = 0x0
   /**
 
    * lp ram memory (RWX). Persists over deep sleep. // TODO: IDF-5667
 
    */
-  lp_ram_seg(RW) : org = 0x50108000 + 0x100 + (0 + (24) + 0), len = 0x8000 - (0 + (24) + 0) - 0x100
+  lp_ram_seg(RW) : org = 0x50108000 + 0x0 + (0 + (24) + 0), len = 0x8000 - (0 + (24) + 0) - 0x0
   /* We reduced the size of lp_ram_seg by RESERVE_RTC_MEM value.
 
      It reserves the amount of LP memory that we use for this memory segment.
@@ -102,7 +115,7 @@ MEMORY
      This segment is placed at the beginning of LP RAM, as the end of LP RAM is occupied by LP ROM stack/data
 
   */
-  lp_reserved_seg(RW) : org = 0x50108000 + 0x100, len = (0 + (24) + 0)
+  lp_reserved_seg(RW) : org = 0x50108000 + 0x0, len = (0 + (24) + 0)
   /* PSRAM seg */
   extern_ram_seg(RWX) : org = 0x48000000, len = (0x10000 << 10)
 }
@@ -127,5 +140,5 @@ REGION_ALIAS("rtc_reserved_seg", lp_reserved_seg );
  REGION_ALIAS("dram_seg", sram_seg);
   REGION_ALIAS("flash_text_seg", irom_seg);
   REGION_ALIAS("flash_rodata_seg", drom_seg);
-  REGION_ALIAS("ext_ram_seg", drom_seg);
+  REGION_ALIAS("ext_ram_seg", extern_ram_seg);
 ALIGN_VECTOR_TABLE = 0x40;

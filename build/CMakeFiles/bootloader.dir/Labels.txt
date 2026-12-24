@@ -1,13 +1,13 @@
 # Target labels
  bootloader
 # Source files and their labels
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/CMakeFiles/bootloader
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/CMakeFiles/bootloader.rule
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/CMakeFiles/bootloader-complete.rule
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp/bootloader-build.rule
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp/bootloader-configure.rule
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp/bootloader-download.rule
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp/bootloader-install.rule
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp/bootloader-mkdir.rule
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp/bootloader-patch.rule
-C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader-prefix/src/bootloader-stamp/bootloader-update.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/CMakeFiles/bootloader
+C:/Users/ozco_/ESP32/ESP32-CAM/build/CMakeFiles/bootloader.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/CMakeFiles/bootloader-complete.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp/bootloader-build.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp/bootloader-configure.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp/bootloader-download.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp/bootloader-install.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp/bootloader-mkdir.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp/bootloader-patch.rule
+C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader-prefix/src/bootloader-stamp/bootloader-update.rule

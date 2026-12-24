@@ -1,8 +1,8 @@
-# Install script for directory: C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/managed_components/espressif__esp_hosted
+# Install script for directory: C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
-  set(CMAKE_INSTALL_PREFIX "C:/Program Files (x86)/wifi_station")
+  set(CMAKE_INSTALL_PREFIX "C:/Program Files (x86)/wifi_station_ap_rtsp")
 endif()
 string(REGEX REPLACE "/$" "" CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 
@@ -35,5 +35,30 @@ endif()
 # Set path to fallback-tool for dependency-resolution.
 if(NOT DEFINED CMAKE_OBJDUMP)
   set(CMAKE_OBJDUMP "C:/Espressif/tools/riscv32-esp-elf/esp-14.4.0_20261030/riscv32-esp-elf/bin/riscv32-esp-elf-objdump.exe")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/common/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/eh_host_config/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/host/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/port/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/port_os_idf/cmake_install.cmake")
 endif()
 

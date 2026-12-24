@@ -18,8 +18,8 @@ if("${CONFIG}" STREQUAL "" OR "${CONFIG}" STREQUAL "")
   "ldgen_libraries"
   "ldgen_libraries.in"
   "project_elf_src_esp32p4.c"
-  "wifi_station.bin"
-  "wifi_station.map"
+  "wifi_station_ap_rtsp.bin"
+  "wifi_station_ap_rtsp.map"
   "x509_crt_bundle.S"
   )
 endif()

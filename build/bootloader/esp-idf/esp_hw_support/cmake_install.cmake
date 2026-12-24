@@ -39,16 +39,16 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader/esp-idf/esp_hw_support/port/esp32p4/cmake_install.cmake")
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader/esp-idf/esp_hw_support/port/esp32p4/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader/esp-idf/esp_hw_support/mspi_timing_tuning/port/esp32p4/cmake_install.cmake")
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader/esp-idf/esp_hw_support/mspi_timing_tuning/port/esp32p4/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader/esp-idf/esp_hw_support/lowpower/cmake_install.cmake")
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader/esp-idf/esp_hw_support/lowpower/cmake_install.cmake")
 endif()
 

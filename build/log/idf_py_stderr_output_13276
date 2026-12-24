@@ -1,0 +1,19 @@
+Command: cmake -G Ninja -DPYTHON_DEPS_CHECKED=1 -DPYTHON=C:\Espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe -DESP_PLATFORM=1 -DIDF_TARGET=esp32p4 -DCCACHE_ENABLE=1 C:\Users\ozco_\ESP32\ESP32-CAM
+CMake Warning at C:/Espressif/frameworks/esp-idf-v5.5.7/tools/cmake/build.cmake:631 (message):
+Call Stack (most recent call first):
+  C:/Espressif/frameworks/esp-idf-v5.5.7/tools/cmake/project.cmake:752 (idf_build_process)
+  CMakeLists.txt:5 (project)
+
+
+warning: <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) defined with type unknown
+warning: <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) defined without a prompt
+warning: the default selection TINYUSB_NET_MODE_ECM_RNDIS (undefined) of <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) is not contained in the choice
+CMake Warning at C:/Espressif/frameworks/esp-idf-v5.5.7/tools/cmake/project.cmake:765 (message):
+  Missing kconfig option.  Re-run the build process...
+Call Stack (most recent call first):
+  CMakeLists.txt:5 (project)
+
+
+warning: <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) defined with type unknown
+warning: <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) defined without a prompt
+warning: the default selection TINYUSB_NET_MODE_ECM_RNDIS (undefined) of <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) is not contained in the choice

@@ -2,7 +2,7 @@
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
-  set(CMAKE_INSTALL_PREFIX "C:/Program Files (x86)/wifi_station")
+  set(CMAKE_INSTALL_PREFIX "C:/Program Files (x86)/wifi_station_ap_rtsp")
 endif()
 string(REGEX REPLACE "/$" "" CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 
@@ -39,6 +39,6 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/esp-idf/esp_system/port/soc/esp32p4/cmake_install.cmake")
+  include("C:/Users/ozco_/ESP32/ESP32-CAM/build/esp-idf/esp_system/port/soc/esp32p4/cmake_install.cmake")
 endif()
 

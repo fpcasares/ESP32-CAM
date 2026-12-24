@@ -18,8 +18,8 @@ end
 
 # Load bootloader symbols
 set confirm off
-    add-symbol-file C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader/bootloader.elf
+    add-symbol-file C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader/bootloader.elf
 set confirm on
 
 # Load application symbols
-file C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/wifi_station.elf
+file C:/Users/ozco_/ESP32/ESP32-CAM/build/wifi_station_ap_rtsp.elf

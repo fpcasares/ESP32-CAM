@@ -1,8 +1,8 @@
-# Install script for directory: C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/managed_components/espressif__wifi_remote_over_eppp
+# Install script for directory: C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__wifi_remote_over_eppp
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
-  set(CMAKE_INSTALL_PREFIX "C:/Program Files (x86)/wifi_station")
+  set(CMAKE_INSTALL_PREFIX "C:/Program Files (x86)/wifi_station_ap_rtsp")
 endif()
 string(REGEX REPLACE "/$" "" CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 

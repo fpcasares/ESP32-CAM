@@ -1,2 +1,2 @@
-source C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/gdbinit/symbols
-source C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/gdbinit/connect
+source C:/Users/ozco_/ESP32/ESP32-CAM/build/gdbinit/symbols
+source C:/Users/ozco_/ESP32/ESP32-CAM/build/gdbinit/connect

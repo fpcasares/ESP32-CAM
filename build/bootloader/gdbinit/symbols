@@ -22,4 +22,4 @@ set confirm off
 set confirm on
 
 # Load application symbols
-file C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/bootloader/bootloader.elf
+file C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader/bootloader.elf

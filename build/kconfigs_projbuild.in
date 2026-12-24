@@ -3,4 +3,4 @@ source "C:/Espressif/frameworks/esp-idf-v5.5.7/components/esp_app_format/Kconfig
 source "C:/Espressif/frameworks/esp-idf-v5.5.7/components/esp_rom/Kconfig.projbuild"
 source "C:/Espressif/frameworks/esp-idf-v5.5.7/components/esptool_py/Kconfig.projbuild"
 source "C:/Espressif/frameworks/esp-idf-v5.5.7/components/partition_table/Kconfig.projbuild"
-source "C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/main/Kconfig.projbuild"
+source "C:/Users/ozco_/ESP32/ESP32-CAM/main/Kconfig.projbuild"

@@ -1,4 +1,4 @@
-/* * Data converted from C:/Espressif/ESP32-P4-Platform/examples/esp-idf/20_wifistationap/build/esp-idf/mbedtls/x509_crt_bundle
+/* * Data converted from C:/Users/ozco_/ESP32/ESP32-CAM/build/esp-idf/mbedtls/x509_crt_bundle
  */
 .data
 #if !defined (__APPLE__) && !defined (__linux__)

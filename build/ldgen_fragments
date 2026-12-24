@@ -56,3 +56,6 @@ C:/Espressif/frameworks/esp-idf-v5.5.7/components/esp_lcd/linker.lf
 C:/Espressif/frameworks/esp-idf-v5.5.7/components/espcoredump/linker.lf
 C:/Espressif/frameworks/esp-idf-v5.5.7/components/ieee802154/linker.lf
 C:/Espressif/frameworks/esp-idf-v5.5.7/components/openthread/linker.lf
+C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_cam_sensor/linker.lf
+C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_h264/linker.lf
+C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted/host/eh_host_feat_descs.lf
