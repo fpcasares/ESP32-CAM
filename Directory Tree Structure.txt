@@ -1,0 +1,9 @@
+C:\Espressif\ESP32-P4-Platform\examples\esp-idf\20_wifistationap\
+├── CMakeLists.txt
+├── sdkconfig.defaults
+└── main\
+    ├── CMakeLists.txt
+    ├── idf_component.yml
+    ├── rtsp_server.h
+    ├── rtsp_server.c
+    └── station_example_main.c

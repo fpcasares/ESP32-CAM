@@ -1,5 +1,17 @@
 idf_component_register(
-    SRCS "station_example_main.c"
-    INCLUDE_DIRS "."
-    REQUIRES esp_wifi esp_event esp_netif esp_http_server nvs_flash lwip esp_driver_gpio
+    SRCS
+        "station_example_main.c"
+        "rtsp_server.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        driver
+        esp_event
+        esp_http_server
+        esp_netif
+        esp_timer
+        esp_wifi
+        freertos
+        lwip
+        nvs_flash
 )
