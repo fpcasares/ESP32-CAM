@@ -1,10 +1,12 @@
 # Wi-Fi Station
 
-[English](README.md) | [简体中文](README_ZH.md)
+[English](README.md) 
 
 ## What It Does
 
-Connect through ESP-Hosted remote Wi-Fi and obtain an address from an access point.
+An ESP32-P4 platform that combines a SoftAP captive-portal/Station-mode Wi-Fi manager (with NVS credential storage, custom AP naming, and a GPIO reset trigger) and a multi-page web dashboard.
+
+It also integrates a modular rtsp_server subsystem designed to start and stop an H.264 RTP/UDP RTSP stream from the web UI using the ESP32-P4's hardware-accelerated pipeline alongside an ESP32-C6 hosted 2.4 GHz radio.
 
 ## Hardware Required
 
@@ -12,17 +14,14 @@ An ESP32-P4 board with a configured ESP32-C6 Wi-Fi path, a 2.4 GHz access point 
 
 ## How to Run
 
-Use an ESP-IDF version from the [repository README](../../../README.md) and run these commands in this directory. Set the SSID, password, authentication threshold and remote Wi-Fi transport in menuconfig.
 
 ```bash
 idf.py set-target esp32p4
-idf.py menuconfig
 idf.py build flash monitor
 ```
 
 ## Expected Result
 
-The serial log shows association attempts followed by the assigned IP address.
 
 ## Troubleshooting
 
