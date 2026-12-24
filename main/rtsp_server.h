@@ -26,8 +26,6 @@ uint16_t rtsp_server_get_port(void);
 uint16_t rtsp_server_get_width(void);
 uint16_t rtsp_server_get_height(void);
 uint8_t rtsp_server_get_fps(void);
-
-/* Optional hook for web preview: returns malloc'd JPEG bytes if available, else NULL */
 size_t rtsp_server_copy_latest_jpeg(uint8_t **out_buf);
 
 #ifdef __cplusplus

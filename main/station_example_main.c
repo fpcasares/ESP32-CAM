@@ -18,6 +18,7 @@
 #include "lwip/sockets.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "ota_manager.h"
 #include "rtsp_server.h"
 
 static const char *TAG = "p4_captive_wifi";
@@ -90,8 +91,7 @@ static void copy_str(char *dst, size_t dst_size, const char *src)
 {
     if (dst_size == 0) return;
     if (!src) { dst[0] = '\0'; return; }
-    size_t n = strlen(src);
-    if (n >= dst_size) n = dst_size - 1;
+    size_t n = strnlen(src, dst_size - 1);
     memcpy(dst, src, n);
     dst[n] = '\0';
 }
@@ -444,7 +444,7 @@ static esp_err_t captive_redirect_handler(httpd_req_t *req)
 static esp_err_t welcome_get_handler(httpd_req_t *req)
 {
     const char *ip = s_sta_connected ? s_sta_ip : "192.168.4.1";
-    char html[1536];
+    char html[2304];
     snprintf(html, sizeof(html),
              "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
              "<title>ESP32-P4 Control Panel</title>"
@@ -455,7 +455,9 @@ static esp_err_t welcome_get_handler(httpd_req_t *req)
              "<a class='card' href='/rtsp'><strong>1) RTSP Server &amp; Preview</strong><br>"
              "<small>Select resolution/FPS, start/stop RTSP, view live preview</small></a>"
              "<a class='card' href='/wifi'><strong>2) Manage Wi-Fi Networks</strong><br>"
-             "<small>Save/delete multiple SSIDs, cached scan list, AP name</small></a></body></html>",
+             "<small>Save/delete multiple SSIDs, cached scan list, AP name</small></a>"
+             "<a class='card' href='/ota'><strong>3) OTA Firmware Update</strong><br>"
+             "<small>Upload .bin over Wi-Fi or Ethernet</small></a></body></html>",
              ip, rtsp_server_is_running() ? "Running" : "Stopped",
              rtsp_server_get_width(), rtsp_server_get_height(), rtsp_server_get_fps());
     httpd_resp_set_type(req, "text/html");
@@ -550,11 +552,12 @@ static esp_err_t rtsp_start_post_handler(httpd_req_t *req)
 {
     char buf[160] = {0};
     int total = req->content_len, received = 0;
-    while (received < total && total < (int)sizeof(buf)) {
-        int r = httpd_req_recv(req, buf + received, total - received);
+    while (received < total && received < (int)sizeof(buf) - 1) {
+        int r = httpd_req_recv(req, buf + received, (size_t)((int)sizeof(buf) - 1 - received));
         if (r <= 0) break;
         received += r;
     }
+    buf[received] = '\0';
 
     char res_str[24] = "1280x720";
     char fps_str[8] = "20";
@@ -608,10 +611,7 @@ static esp_err_t wifi_get_handler(httpd_req_t *req)
                ".sec{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}"
                ".item{display:flex;align-items:center;gap:.5rem;margin:.35rem 0}"
                ".item input{width:auto;margin:0}.danger{background:#b91c1c;color:#fff;border:0}</style></head><body>"
-               "<h2>Manage Wi-Fi Networks</h2>");
-
-    /* Saved SSIDs (no passwords displayed) + multi-delete */
-    str_append(html, html_cap, "<div class='sec'><h3>Saved SSIDs (Passwords Hidden)</h3>");
+               "<h2>Manage Wi-Fi Networks</h2><div class='sec'><h3>Saved SSIDs (Passwords Hidden)</h3>");
     if (s_profile_count > 0) {
         str_append(html, html_cap, "<form method='POST' action='/wifi/delete'>");
         for (size_t i = 0; i < s_profile_count; i++) {
@@ -628,19 +628,12 @@ static esp_err_t wifi_get_handler(httpd_req_t *req)
     } else {
         str_append(html, html_cap, "<p>No SSIDs saved yet.</p>");
     }
-    str_append(html, html_cap, "</div>");
 
-    /* AP SSID */
-    str_append(html, html_cap,
-               "<div class='sec'><h3>AP Name</h3><form method='POST' action='/ap_name'>"
+    str_append(html, html_cap, "</div><div class='sec'><h3>AP Name</h3><form method='POST' action='/ap_name'>"
                "<input name='ap_ssid' maxlength='32' value='");
     html_escape_append(html, html_cap, s_ap_ssid);
-    str_append(html, html_cap, "'><button type='submit'>Save AP Name</button></form></div>");
-
-    /* Add / Connect SSID (live scan in portal, cached scan in STA) */
-    str_append(html, html_cap,
-               "<div class='sec'><h3>Add / Save SSID</h3><form method='POST' action='/save'>"
-               "<select name='ssid'>");
+    str_append(html, html_cap, "'><button type='submit'>Save AP Name</button></form></div>"
+               "<div class='sec'><h3>Add / Save SSID</h3><form method='POST' action='/save'><select name='ssid'>");
 
     if (s_scan_count > 0) {
         uint16_t unique_count = 0;
@@ -688,17 +681,47 @@ static esp_err_t wifi_get_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+static esp_err_t ota_get_handler(httpd_req_t *req)
+{
+    ota_status_t st = {0};
+    ota_manager_get_status(&st);
+
+    char html[1792];
+    snprintf(html, sizeof(html),
+             "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
+             "<title>OTA Update</title>"
+             "<style>body{font-family:sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem}"
+             "button{width:100%%;padding:.75rem;margin:.5rem 0}</style></head><body>"
+             "<h2>OTA Firmware Update (Wi-Fi / Ethernet)</h2>"
+             "<p>Active slot: <strong>%s</strong> &middot; Last written: %u bytes</p>"
+             "<input type='file' id='bin' accept='.bin'>"
+             "<button id='btn' onclick='upload()'>Upload &amp; Flash</button>"
+             "<p id='msg'></p>"
+             "<script>async function upload(){"
+             "const f=document.getElementById('bin').files[0];"
+             "if(!f){msg.textContent='Select a .bin file first.';return;}"
+             "btn.disabled=true;msg.textContent='Uploading...';"
+             "const r=await fetch('/ota/upload',{method:'POST',body:f});"
+             "msg.textContent=await r.text();btn.disabled=false;}</script>"
+             "<p><a href='/'>&larr; Back to Main Menu</a></p></body></html>",
+             st.running_partition, (unsigned)st.bytes_written);
+    httpd_resp_set_type(req, "text/html");
+    httpd_resp_send(req, html, HTTPD_RESP_USE_STRLEN);
+    return ESP_OK;
+}
+
 static void deferred_apply_cb(void *arg) { (void)arg; s_apply_pending = true; }
 
 static esp_err_t wifi_delete_post_handler(httpd_req_t *req)
 {
     char buf[512] = {0};
     int total = req->content_len, received = 0;
-    while (received < total && total < (int)sizeof(buf)) {
-        int r = httpd_req_recv(req, buf + received, total - received);
+    while (received < total && received < (int)sizeof(buf) - 1) {
+        int r = httpd_req_recv(req, buf + received, (size_t)((int)sizeof(buf) - 1 - received));
         if (r <= 0) break;
         received += r;
     }
+    buf[received] = '\0';
 
     bool mask[MAX_SAVED_SSIDS] = {false};
     const char *p = buf;
@@ -712,10 +735,7 @@ static esp_err_t wifi_delete_post_handler(httpd_req_t *req)
         p = amp ? amp + 1 : NULL;
     }
     delete_profiles_by_indices(mask);
-
-    if (s_profile_count == 0) {
-        s_clear_pending = true;
-    }
+    if (s_profile_count == 0) s_clear_pending = true;
 
     httpd_resp_set_status(req, "302 Found");
     httpd_resp_set_hdr(req, "Location", "/wifi");
@@ -727,11 +747,13 @@ static esp_err_t ap_name_post_handler(httpd_req_t *req)
 {
     char buf[160] = {0};
     int total = req->content_len, received = 0;
-    while (received < total && total < (int)sizeof(buf)) {
-        int r = httpd_req_recv(req, buf + received, total - received);
+    while (received < total && received < (int)sizeof(buf) - 1) {
+        int r = httpd_req_recv(req, buf + received, (size_t)((int)sizeof(buf) - 1 - received));
         if (r <= 0) break;
         received += r;
     }
+    buf[received] = '\0';
+
     char new_ap[33] = {0};
     if (form_get_value(buf, "ap_ssid", new_ap, sizeof(new_ap)) && new_ap[0] != '\0') {
         save_ap_ssid(new_ap);
@@ -746,11 +768,13 @@ static esp_err_t save_post_handler(httpd_req_t *req)
 {
     char buf[512] = {0};
     int total = req->content_len, received = 0;
-    while (received < total && total < (int)sizeof(buf)) {
-        int r = httpd_req_recv(req, buf + received, total - received);
+    while (received < total && received < (int)sizeof(buf) - 1) {
+        int r = httpd_req_recv(req, buf + received, (size_t)((int)sizeof(buf) - 1 - received));
         if (r <= 0) break;
         received += r;
     }
+    buf[received] = '\0';
+
     char ssid_sel[65] = {0}, ssid_custom[65] = {0}, pass[65] = {0};
     form_get_value(buf, "ssid", ssid_sel, sizeof(ssid_sel));
     form_get_value(buf, "ssid_custom", ssid_custom, sizeof(ssid_custom));
@@ -787,7 +811,7 @@ static void start_http_server(void)
     if (s_httpd) return;
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.stack_size = 12288;
-    cfg.max_uri_handlers = 20;
+    cfg.max_uri_handlers = 22;
     cfg.lru_purge_enable = true;
 
     if (httpd_start(&s_httpd, &cfg) != ESP_OK) return;
@@ -803,6 +827,8 @@ static void start_http_server(void)
         { .uri = "/ap_name",     .method = HTTP_POST, .handler = ap_name_post_handler },
         { .uri = "/save",        .method = HTTP_POST, .handler = save_post_handler },
         { .uri = "/clear",       .method = HTTP_POST, .handler = clear_post_handler },
+        { .uri = "/ota",         .method = HTTP_GET,  .handler = ota_get_handler },
+        { .uri = "/ota/upload",  .method = HTTP_POST, .handler = ota_upload_post_handler },
     };
     for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
         httpd_register_uri_handler(s_httpd, &routes[i]);
@@ -917,6 +943,7 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(ret);
 
+    ota_manager_init();
     load_ap_ssid();
     load_profiles_from_nvs();
     load_scan_cache_from_nvs();

@@ -2,9 +2,11 @@ idf_component_register(
     SRCS
         "station_example_main.c"
         "rtsp_server.c"
+        "ota_manager.c"
     INCLUDE_DIRS
         "."
     REQUIRES
+        app_update
         driver
         esp_event
         esp_http_server

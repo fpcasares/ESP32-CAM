@@ -1,7 +1,7 @@
 {
     "version":            "1.2",
     "project_name":       "wifi_station_ap_rtsp",
-    "project_version":    "7ff2147-dirty",
+    "project_version":    "9a67f83-dirty",
     "project_path":       "C:/Users/ozco_/ESP32/ESP32-CAM",
     "idf_path":           "C:/Espressif/frameworks/esp-idf-v5.5.7",
     "build_dir":          "C:/Users/ozco_/ESP32/ESP32-CAM/build",
@@ -1370,12 +1370,12 @@
             "dir": "C:/Users/ozco_/ESP32/ESP32-CAM/main",
             "type": "LIBRARY",
             "lib": "__idf_main",
-            "reqs": [ "driver", "esp_event", "esp_http_server", "esp_netif", "esp_timer", "esp_wifi", "freertos", "lwip", "nvs_flash" ],
+            "reqs": [ "app_update", "driver", "esp_event", "esp_http_server", "esp_netif", "esp_timer", "esp_wifi", "freertos", "lwip", "nvs_flash" ],
             "priv_reqs": [ "espressif__esp_cam_sensor", "espressif__esp_h264", "espressif__esp_hosted", "espressif__esp_wifi_remote" ],
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp_cam_sensor", "espressif__esp_h264", "espressif__esp_hosted", "espressif__esp_wifi_remote" ],
             "file": "C:/Users/ozco_/ESP32/ESP32-CAM/build/esp-idf/main/libmain.a",
-            "sources": [ "C:/Users/ozco_/ESP32/ESP32-CAM/main/station_example_main.c", "C:/Users/ozco_/ESP32/ESP32-CAM/main/rtsp_server.c" ],
+            "sources": [ "C:/Users/ozco_/ESP32/ESP32-CAM/main/station_example_main.c", "C:/Users/ozco_/ESP32/ESP32-CAM/main/rtsp_server.c", "C:/Users/ozco_/ESP32/ESP32-CAM/main/ota_manager.c" ],
             "include_dirs": [ "." ]
         },
         "mbedtls": {
@@ -3054,7 +3054,7 @@
             "prefix": "idf",
             "dir": "C:/Users/ozco_/ESP32/ESP32-CAM/main",
             "lib": "__idf_main",
-            "reqs": [ "driver", "esp_event", "esp_http_server", "esp_netif", "esp_timer", "esp_wifi", "freertos", "lwip", "nvs_flash" ],
+            "reqs": [ "app_update", "driver", "esp_event", "esp_http_server", "esp_netif", "esp_timer", "esp_wifi", "freertos", "lwip", "nvs_flash" ],
             "priv_reqs": [ "espressif__esp_cam_sensor", "espressif__esp_h264", "espressif__esp_hosted", "espressif__esp_wifi_remote" ],
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp_cam_sensor", "espressif__esp_h264", "espressif__esp_hosted", "espressif__esp_wifi_remote" ],

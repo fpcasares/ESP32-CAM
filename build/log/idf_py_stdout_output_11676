@@ -1,0 +1,22 @@
+Command: ninja all
+[1/10] Performing build step for 'bootloader'
+[1/1] C:\Windows\system32\cmd.exe /C "cd /D C:\Users\ozco_\ESP32\ESP32-CAM\build\bootloader\esp-idf\esptool_py && C:\Espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v5.5.7/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x2000 C:/Users/ozco_/ESP32/ESP32-CAM/build/bootloader/bootloader.bin"
+Bootloader binary size 0x5cd0 bytes. 0x330 bytes (3%) free.
+[2/10] No install step for 'bootloader'
+[3/10] Completed 'bootloader'
+[4/10] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/ota_manager.c.obj
+[5/10] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/station_example_main.c.obj
+[6/10] Linking C static library esp-idf\main\libmain.a
+[7/10] Generating esp-idf/esp_system/ld/sections.ld
+warning: <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) defined with type unknown
+warning: <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) defined without a prompt
+warning: the default selection TINYUSB_NET_MODE_ECM_RNDIS (undefined) of <choice TINYUSB_NET_MODE> (defined at C:/Users/ozco_/ESP32/ESP32-CAM/managed_components/espressif__esp_hosted\coprocessor\eh_cp_transport\./Kconfig.cp.usb_otg_device:50) is not contained in the choice
+[8/10] Linking CXX executable wifi_station_ap_rtsp.elf
+[9/10] Generating binary image from built executable
+esptool.py v4.14.0
+Creating esp32p4 image...
+Merged 2 ELF sections
+Successfully created esp32p4 image.
+Generated C:/Users/ozco_/ESP32/ESP32-CAM/build/wifi_station_ap_rtsp.bin
+[10/10] C:\Windows\system32\cmd.exe /C "cd /D C:\Users\ozco_\ESP32\ESP32-CAM\build\esp-idf\esptool_py && C:\Espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v5.5.7/components/partition_table/check_sizes.py --offset 0x8000 partition --type app C:/Users/ozco_/ESP32/ESP32-CAM/build/partition_table/partition-table.bin C:/Users/ozco_/ESP32/ESP32-CAM/build/wifi_station_ap_rtsp.bin"
+wifi_station_ap_rtsp.bin binary size 0xb09c0 bytes. Smallest app partition is 0x100000 bytes. 0x4f640 bytes (31%) free.
