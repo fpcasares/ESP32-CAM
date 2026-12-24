@@ -23,9 +23,9 @@
 static const char *TAG = "p4_captive_wifi";
 
 #define NVS_NAMESPACE          "wifi_cfg"
-#define NVS_KEY_SSID           "ssid"
-#define NVS_KEY_PASS           "pass"
 #define NVS_KEY_AP_SSID        "ap_ssid"
+#define NVS_KEY_PROFILES       "profiles"
+#define NVS_KEY_SCAN_CACHE     "scan_cache"
 
 #define DEFAULT_AP_SSID        "ESP32-P4-Setup"
 #define AP_PASS                ""
@@ -38,6 +38,8 @@ static const char *TAG = "p4_captive_wifi";
 #define STA_MAX_RETRY          5
 #define STA_CONNECT_TIMEOUT_MS 20000
 #define MAX_SCAN_APS           64
+#define MAX_SAVED_SSIDS        8
+#define MAX_CACHED_SSIDS       24
 
 #define WIFI_CONNECTED_BIT     BIT0
 #define WIFI_FAIL_BIT          BIT1
@@ -46,6 +48,16 @@ typedef enum {
     STATE_TRY_STA = 0,
     STATE_PORTAL,
 } app_state_t;
+
+typedef struct {
+    char ssid[33];
+    char pass[65];
+} wifi_profile_t;
+
+typedef struct {
+    char ssid[33];
+    int8_t rssi;
+} cached_ap_t;
 
 static EventGroupHandle_t s_wifi_events;
 static esp_netif_t *s_sta_netif = NULL;
@@ -68,6 +80,12 @@ static wifi_ap_record_t s_scan_list[MAX_SCAN_APS];
 static wifi_ap_record_t s_unique_aps[MAX_SCAN_APS];
 static uint16_t s_scan_count = 0;
 
+static wifi_profile_t s_profiles[MAX_SAVED_SSIDS];
+static size_t s_profile_count = 0;
+
+static cached_ap_t s_cached_aps[MAX_CACHED_SSIDS];
+static size_t s_cached_ap_count = 0;
+
 static void copy_str(char *dst, size_t dst_size, const char *src)
 {
     if (dst_size == 0) return;
@@ -78,72 +96,165 @@ static void copy_str(char *dst, size_t dst_size, const char *src)
     dst[n] = '\0';
 }
 
-static esp_err_t load_credentials(char *ssid, size_t ssid_len, char *pass, size_t pass_len)
-{
-    nvs_handle_t handle;
-    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READONLY, &handle);
-    if (err != ESP_OK) return err;
+/* ---------- NVS Profiles & Scan Cache ---------- */
 
-    size_t s_len = ssid_len, p_len = pass_len;
-    err = nvs_get_str(handle, NVS_KEY_SSID, ssid, &s_len);
-    if (err == ESP_OK) {
-        esp_err_t p_err = nvs_get_str(handle, NVS_KEY_PASS, pass, &p_len);
-        if (p_err == ESP_ERR_NVS_NOT_FOUND) pass[0] = '\0';
-        else if (p_err != ESP_OK) err = p_err;
+static void load_profiles_from_nvs(void)
+{
+    s_profile_count = 0;
+    memset(s_profiles, 0, sizeof(s_profiles));
+
+    nvs_handle_t h;
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &h) != ESP_OK) return;
+
+    size_t len = sizeof(s_profiles);
+    if (nvs_get_blob(h, NVS_KEY_PROFILES, s_profiles, &len) == ESP_OK) {
+        s_profile_count = len / sizeof(wifi_profile_t);
+        if (s_profile_count > MAX_SAVED_SSIDS) s_profile_count = MAX_SAVED_SSIDS;
     }
-    nvs_close(handle);
-    return (err == ESP_OK && ssid[0] != '\0') ? ESP_OK : ESP_ERR_NOT_FOUND;
+    nvs_close(h);
 }
 
-static esp_err_t save_credentials(const char *ssid, const char *pass)
+static esp_err_t save_profiles_to_nvs(void)
 {
-    nvs_handle_t handle;
-    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle);
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
     if (err != ESP_OK) return err;
-    err = nvs_set_str(handle, NVS_KEY_SSID, ssid);
-    if (err == ESP_OK) err = nvs_set_str(handle, NVS_KEY_PASS, pass ? pass : "");
-    if (err == ESP_OK) err = nvs_commit(handle);
-    nvs_close(handle);
+
+    err = nvs_set_blob(h, NVS_KEY_PROFILES, s_profiles, s_profile_count * sizeof(wifi_profile_t));
+    if (err == ESP_OK) err = nvs_commit(h);
+    nvs_close(h);
     return err;
 }
 
-static void clear_credentials(void)
+static void upsert_profile_front(const char *ssid, const char *pass)
 {
-    nvs_handle_t handle;
-    if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle) == ESP_OK) {
-        nvs_erase_key(handle, NVS_KEY_SSID);
-        nvs_erase_key(handle, NVS_KEY_PASS);
-        nvs_commit(handle);
-        nvs_close(handle);
+    if (!ssid || ssid[0] == '\0') return;
+
+    int existing = -1;
+    for (size_t i = 0; i < s_profile_count; i++) {
+        if (strcmp(s_profiles[i].ssid, ssid) == 0) {
+            existing = (int)i;
+            break;
+        }
+    }
+
+    wifi_profile_t entry = {0};
+    copy_str(entry.ssid, sizeof(entry.ssid), ssid);
+    copy_str(entry.pass, sizeof(entry.pass), pass ? pass : "");
+
+    if (existing >= 0) {
+        for (size_t i = (size_t)existing; i > 0; i--) {
+            s_profiles[i] = s_profiles[i - 1];
+        }
+        s_profiles[0] = entry;
+    } else {
+        if (s_profile_count < MAX_SAVED_SSIDS) s_profile_count++;
+        for (size_t i = s_profile_count - 1; i > 0; i--) {
+            s_profiles[i] = s_profiles[i - 1];
+        }
+        s_profiles[0] = entry;
+    }
+    save_profiles_to_nvs();
+}
+
+static void delete_profiles_by_indices(const bool *remove_mask)
+{
+    size_t write_idx = 0;
+    for (size_t i = 0; i < s_profile_count; i++) {
+        if (!remove_mask[i]) {
+            if (write_idx != i) s_profiles[write_idx] = s_profiles[i];
+            write_idx++;
+        }
+    }
+    memset(&s_profiles[write_idx], 0, (s_profile_count - write_idx) * sizeof(wifi_profile_t));
+    s_profile_count = write_idx;
+    save_profiles_to_nvs();
+}
+
+static void clear_all_profiles(void)
+{
+    s_profile_count = 0;
+    memset(s_profiles, 0, sizeof(s_profiles));
+    save_profiles_to_nvs();
+}
+
+static void load_scan_cache_from_nvs(void)
+{
+    s_cached_ap_count = 0;
+    memset(s_cached_aps, 0, sizeof(s_cached_aps));
+
+    nvs_handle_t h;
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &h) != ESP_OK) return;
+
+    size_t len = sizeof(s_cached_aps);
+    if (nvs_get_blob(h, NVS_KEY_SCAN_CACHE, s_cached_aps, &len) == ESP_OK) {
+        s_cached_ap_count = len / sizeof(cached_ap_t);
+        if (s_cached_ap_count > MAX_CACHED_SSIDS) s_cached_ap_count = MAX_CACHED_SSIDS;
+    }
+    nvs_close(h);
+}
+
+static void save_scan_cache_before_sta(void)
+{
+    cached_ap_t tmp[MAX_CACHED_SSIDS] = {0};
+    size_t count = 0;
+
+    for (uint16_t i = 0; i < s_scan_count && count < MAX_CACHED_SSIDS; i++) {
+        if (s_scan_list[i].ssid[0] == '\0') continue;
+        bool dup = false;
+        for (size_t j = 0; j < count; j++) {
+            if (strcmp(tmp[j].ssid, (const char *)s_scan_list[i].ssid) == 0) {
+                dup = true;
+                break;
+            }
+        }
+        if (dup) continue;
+        copy_str(tmp[count].ssid, sizeof(tmp[count].ssid), (const char *)s_scan_list[i].ssid);
+        tmp[count].rssi = s_scan_list[i].rssi;
+        count++;
+    }
+
+    if (count == 0) return;
+
+    memcpy(s_cached_aps, tmp, count * sizeof(cached_ap_t));
+    s_cached_ap_count = count;
+
+    nvs_handle_t h;
+    if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_blob(h, NVS_KEY_SCAN_CACHE, s_cached_aps, s_cached_ap_count * sizeof(cached_ap_t));
+        nvs_commit(h);
+        nvs_close(h);
     }
 }
 
 static void load_ap_ssid(void)
 {
     copy_str(s_ap_ssid, sizeof(s_ap_ssid), DEFAULT_AP_SSID);
-    nvs_handle_t handle;
-    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &handle) == ESP_OK) {
+    nvs_handle_t h;
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &h) == ESP_OK) {
         char buf[33] = {0};
         size_t len = sizeof(buf);
-        if (nvs_get_str(handle, NVS_KEY_AP_SSID, buf, &len) == ESP_OK && buf[0] != '\0') {
+        if (nvs_get_str(h, NVS_KEY_AP_SSID, buf, &len) == ESP_OK && buf[0] != '\0') {
             copy_str(s_ap_ssid, sizeof(s_ap_ssid), buf);
         }
-        nvs_close(handle);
+        nvs_close(h);
     }
 }
 
 static esp_err_t save_ap_ssid(const char *ap_ssid)
 {
     if (!ap_ssid || ap_ssid[0] == '\0') return ESP_ERR_INVALID_ARG;
-    nvs_handle_t handle;
-    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle);
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
     if (err != ESP_OK) return err;
-    err = nvs_set_str(handle, NVS_KEY_AP_SSID, ap_ssid);
-    if (err == ESP_OK) err = nvs_commit(handle);
-    nvs_close(handle);
+    err = nvs_set_str(h, NVS_KEY_AP_SSID, ap_ssid);
+    if (err == ESP_OK) err = nvs_commit(h);
+    nvs_close(h);
     if (err == ESP_OK) copy_str(s_ap_ssid, sizeof(s_ap_ssid), ap_ssid);
     return err;
 }
+
+/* ---------- Reset Button & Parsing Helpers ---------- */
 
 static void init_reset_button(void)
 {
@@ -232,6 +343,8 @@ static void html_escape_append(char *dst, size_t dst_size, const char *src)
     }
 }
 
+/* ---------- Captive DNS Server ---------- */
+
 static void dns_server_task(void *arg)
 {
     (void)arg;
@@ -285,27 +398,25 @@ static void stop_dns_server(void)
     while (s_dns_task != NULL) vTaskDelay(pdMS_TO_TICKS(50));
 }
 
+/* ---------- Wi-Fi Events ---------- */
+
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
     (void)arg;
     if (event_base == WIFI_EVENT) {
-        switch (event_id) {
-            case WIFI_EVENT_STA_START:
-                if (s_sta_active) esp_wifi_connect();
-                break;
-            case WIFI_EVENT_STA_DISCONNECTED:
-                s_sta_connected = false;
-                xEventGroupClearBits(s_wifi_events, WIFI_CONNECTED_BIT);
-                if (!s_sta_active) break;
+        if (event_id == WIFI_EVENT_STA_START && s_sta_active) {
+            esp_wifi_connect();
+        } else if (event_id == WIFI_EVENT_STA_DISCONNECTED) {
+            s_sta_connected = false;
+            xEventGroupClearBits(s_wifi_events, WIFI_CONNECTED_BIT);
+            if (s_sta_active) {
                 if (s_retry_count < STA_MAX_RETRY) {
                     s_retry_count++;
                     esp_wifi_connect();
                 } else {
                     xEventGroupSetBits(s_wifi_events, WIFI_FAIL_BIT);
                 }
-                break;
-            default:
-                break;
+            }
         }
     } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *ev = (ip_event_got_ip_t *)event_data;
@@ -315,6 +426,8 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
         xEventGroupSetBits(s_wifi_events, WIFI_CONNECTED_BIT);
     }
 }
+
+/* ---------- HTTP Handlers ---------- */
 
 static esp_err_t captive_redirect_handler(httpd_req_t *req)
 {
@@ -335,15 +448,16 @@ static esp_err_t welcome_get_handler(httpd_req_t *req)
     snprintf(html, sizeof(html),
              "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
              "<title>ESP32-P4 Control Panel</title>"
-             "<style>body{font-family:sans-serif;max-width:480px;margin:2rem auto;padding:0 1rem}"
+             "<style>body{font-family:sans-serif;max-width:560px;margin:2rem auto;padding:0 1rem}"
              ".card{display:block;border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;"
              "text-decoration:none;color:#111}.card:hover{background:#f5f5f5}</style></head><body>"
-             "<h2>ESP32-P4 Control Panel</h2><p>IP: %s &middot; RTSP: %s</p>"
-             "<a class='card' href='/rtsp'><strong>1) RTSP Server (HW H.264)</strong><br>"
-             "<small>Start/stop rtsp://%s:%u/stream</small></a>"
+             "<h2>ESP32-P4 Control Panel</h2><p>IP: %s &middot; RTSP: %s (%ux%u@%u)</p>"
+             "<a class='card' href='/rtsp'><strong>1) RTSP Server &amp; Preview</strong><br>"
+             "<small>Select resolution/FPS, start/stop RTSP, view live preview</small></a>"
              "<a class='card' href='/wifi'><strong>2) Manage Wi-Fi Networks</strong><br>"
-             "<small>Change AP name, configure STA, erase credentials</small></a></body></html>",
-             ip, rtsp_server_is_running() ? "Running" : "Stopped", ip, rtsp_server_get_port());
+             "<small>Save/delete multiple SSIDs, cached scan list, AP name</small></a></body></html>",
+             ip, rtsp_server_is_running() ? "Running" : "Stopped",
+             rtsp_server_get_width(), rtsp_server_get_height(), rtsp_server_get_fps());
     httpd_resp_set_type(req, "text/html");
     httpd_resp_send(req, html, HTTPD_RESP_USE_STRLEN);
     return ESP_OK;
@@ -353,39 +467,121 @@ static esp_err_t rtsp_get_handler(httpd_req_t *req)
 {
     const char *ip = s_sta_connected ? s_sta_ip : "192.168.4.1";
     bool running = rtsp_server_is_running();
-    char html[1536];
-    snprintf(html, sizeof(html),
+    uint16_t w = rtsp_server_get_width();
+    uint16_t h = rtsp_server_get_height();
+    uint8_t fps = rtsp_server_get_fps();
+
+    const size_t html_cap = 6144;
+    char *html = calloc(1, html_cap);
+    if (!html) { httpd_resp_send_500(req); return ESP_FAIL; }
+
+    snprintf(html, html_cap,
              "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
              "<title>RTSP Server</title>"
-             "<style>body{font-family:sans-serif;max-width:480px;margin:2rem auto;padding:0 1rem}"
-             "button{width:100%%;padding:.75rem;margin:.5rem 0;cursor:pointer}</style></head><body>"
-             "<h2>RTSP Server</h2>"
-             "<p><strong>Status:</strong> %s</p>"
-             "<p><strong>URL:</strong> rtsp://%s:%u/stream</p>"
-             "<form method='POST' action='%s'><button type='submit'>%s</button></form>"
+             "<style>body{font-family:sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem}"
+             "select,button{padding:.65rem;margin:.35rem 0;box-sizing:border-box}"
+             "canvas,img{width:100%%;max-height:340px;background:#111;border-radius:8px;display:block}"
+             ".row{display:flex;gap:.5rem}.row>*{flex:1}</style></head><body>"
+             "<h2>RTSP Server (HW H.264)</h2>"
+             "<p>Status: <strong>%s</strong> &middot; URL: <code>rtsp://%s:%u/stream</code></p>"
+             "<form method='POST' action='/rtsp/start'><div class='row'>"
+             "<select name='res'>"
+             "<option value='1280x720'%s>1280x720 (720p)</option>"
+             "<option value='1920x1080'%s>1920x1080 (1080p)</option>"
+             "<option value='640x480'%s>640x480 (VGA)</option>"
+             "</select>"
+             "<select name='fps'>"
+             "<option value='15'%s>15 FPS</option>"
+             "<option value='20'%s>20 FPS</option>"
+             "<option value='30'%s>30 FPS</option>"
+             "</select></div>"
+             "<button type='submit'>%s</button></form>"
+             "%s"
+             "<h3>Embedded Visualization Screen</h3>"
+             "<img id='snap' alt='Snapshot preview' style='display:none'>"
+             "<canvas id='hud' width='640' height='360'></canvas>"
+             "<script>"
+             "const c=document.getElementById('hud'),ctx=c.getContext('2d'),img=document.getElementById('snap');"
+             "const running=%s,resLabel='%ux%u@%ufps',url='rtsp://%s:%u/stream';"
+             "let frame=0;"
+             "function drawHud(msg){ctx.fillStyle='#111';ctx.fillRect(0,0,c.width,c.height);"
+             "ctx.fillStyle='#e5e7eb';ctx.font='18px monospace';ctx.fillText(msg,24,48);"
+             "ctx.fillStyle='#9ca3af';ctx.font='14px monospace';ctx.fillText(url,24,80);"
+             "ctx.fillText('Browser <video> cannot open raw RTSP/UDP directly; use ffplay/VLC.',24,330)}"
+             "async function poll(){frame++;"
+             "try{const r=await fetch('/snapshot?t='+Date.now(),{cache:'no-store'});"
+             "if(r.ok){const b=await r.blob();img.src=URL.createObjectURL(b);img.style.display='block';c.style.display='none';return;}}"
+             "catch(e){}"
+             "drawHud((running?'STREAMING ':'IDLE ')+resLabel+' #'+frame)}"
+             "setInterval(poll,1000);poll();"
+             "</script>"
              "<p><a href='/'>&larr; Back to Main Menu</a></p></body></html>",
              running ? "Running" : "Stopped", ip, rtsp_server_get_port(),
-             running ? "/rtsp/stop" : "/rtsp/start",
-             running ? "Stop RTSP Server" : "Start RTSP Server");
+             (w == 1280 && h == 720) ? " selected" : "",
+             (w == 1920 && h == 1080) ? " selected" : "",
+             (w == 640 && h == 480) ? " selected" : "",
+             fps == 15 ? " selected" : "", fps == 20 ? " selected" : "", fps == 30 ? " selected" : "",
+             running ? "Apply & Restart RTSP" : "Start RTSP Server",
+             running ? "<form method='POST' action='/rtsp/stop'><button type='submit'>Stop RTSP Server</button></form>" : "",
+             running ? "true" : "false", w, h, fps, ip, rtsp_server_get_port());
+
     httpd_resp_set_type(req, "text/html");
     httpd_resp_send(req, html, HTTPD_RESP_USE_STRLEN);
+    free(html);
+    return ESP_OK;
+}
+
+static esp_err_t snapshot_get_handler(httpd_req_t *req)
+{
+    uint8_t *jpg = NULL;
+    size_t len = rtsp_server_copy_latest_jpeg(&jpg);
+    if (!jpg || len == 0) {
+        free(jpg);
+        httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "No JPEG frame available");
+        return ESP_OK;
+    }
+    httpd_resp_set_type(req, "image/jpeg");
+    httpd_resp_send(req, (const char *)jpg, len);
+    free(jpg);
     return ESP_OK;
 }
 
 static esp_err_t rtsp_start_post_handler(httpd_req_t *req)
 {
+    char buf[160] = {0};
+    int total = req->content_len, received = 0;
+    while (received < total && total < (int)sizeof(buf)) {
+        int r = httpd_req_recv(req, buf + received, total - received);
+        if (r <= 0) break;
+        received += r;
+    }
+
+    char res_str[24] = "1280x720";
+    char fps_str[8] = "20";
+    form_get_value(buf, "res", res_str, sizeof(res_str));
+    form_get_value(buf, "fps", fps_str, sizeof(fps_str));
+
+    uint16_t w = 1280, h = 720;
+    if (strcmp(res_str, "1920x1080") == 0) { w = 1920; h = 1080; }
+    else if (strcmp(res_str, "640x480") == 0) { w = 640; h = 480; }
+
+    int fps = atoi(fps_str);
+    if (fps < 5 || fps > 30) fps = 20;
+
+    rtsp_server_stop();
     rtsp_server_config_t cfg = {
         .rtsp_port = 8554,
-        .width = 1280,
-        .height = 720,
-        .fps = 20,
-        .bitrate_bps = 2000000,
+        .width = w,
+        .height = h,
+        .fps = (uint8_t)fps,
+        .bitrate_bps = (w >= 1920) ? 3000000 : 2000000,
         .bind_ip = s_sta_connected ? s_sta_ip : "192.168.4.1",
     };
-    esp_err_t err = rtsp_server_start(&cfg);
+    rtsp_server_start(&cfg);
+
     httpd_resp_set_status(req, "302 Found");
     httpd_resp_set_hdr(req, "Location", "/rtsp");
-    httpd_resp_send(req, err == ESP_OK ? "Started" : "Failed", HTTPD_RESP_USE_STRLEN);
+    httpd_resp_send(req, "OK", HTTPD_RESP_USE_STRLEN);
     return ESP_OK;
 }
 
@@ -398,66 +594,90 @@ static esp_err_t rtsp_stop_post_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
-static bool ssid_already_listed(const wifi_ap_record_t *list, uint16_t count, const uint8_t *ssid)
-{
-    for (uint16_t i = 0; i < count; i++) {
-        if (strcmp((const char *)list[i].ssid, (const char *)ssid) == 0) return true;
-    }
-    return false;
-}
-
 static esp_err_t wifi_get_handler(httpd_req_t *req)
 {
-    char saved_ssid[65] = {0}, dummy_pass[65] = {0};
-    bool has_creds = (load_credentials(saved_ssid, sizeof(saved_ssid), dummy_pass, sizeof(dummy_pass)) == ESP_OK);
-    memset(dummy_pass, 0, sizeof(dummy_pass));
-
-    const size_t html_cap = 24576;
+    const size_t html_cap = 28672;
     char *html = calloc(1, html_cap);
     if (!html) { httpd_resp_send_500(req); return ESP_FAIL; }
 
     str_append(html, html_cap,
                "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
                "<title>Manage Wi-Fi</title>"
-               "<style>body{font-family:sans-serif;max-width:480px;margin:2rem auto;padding:0 1rem}"
-               "select,input,button{width:100%;padding:.7rem;margin:.4rem 0;box-sizing:border-box}"
+               "<style>body{font-family:sans-serif;max-width:560px;margin:2rem auto;padding:0 1rem}"
+               "select,input,button{width:100%;padding:.65rem;margin:.35rem 0;box-sizing:border-box}"
                ".sec{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}"
-               ".danger{background:#b91c1c;color:#fff;border:0}</style></head><body>"
-               "<h2>Manage Wi-Fi Networks</h2><div class='sec'><h3>Stored Credentials</h3>");
-    if (has_creds) {
-        str_append(html, html_cap, "<p><strong>Saved SSID:</strong> ");
-        html_escape_append(html, html_cap, saved_ssid);
-        str_append(html, html_cap, "</p><form method='POST' action='/clear'>"
-                   "<button type='submit' class='danger'>Erase Credentials &amp; Restart Cycle</button></form>");
-    } else {
-        str_append(html, html_cap, "<p>No STA credentials stored.</p>");
-    }
+               ".item{display:flex;align-items:center;gap:.5rem;margin:.35rem 0}"
+               ".item input{width:auto;margin:0}.danger{background:#b91c1c;color:#fff;border:0}</style></head><body>"
+               "<h2>Manage Wi-Fi Networks</h2>");
 
-    str_append(html, html_cap, "</div><div class='sec'><h3>AP Name</h3>"
-               "<form method='POST' action='/ap_name'><input name='ap_ssid' maxlength='32' value='");
+    /* Saved SSIDs (no passwords displayed) + multi-delete */
+    str_append(html, html_cap, "<div class='sec'><h3>Saved SSIDs (Passwords Hidden)</h3>");
+    if (s_profile_count > 0) {
+        str_append(html, html_cap, "<form method='POST' action='/wifi/delete'>");
+        for (size_t i = 0; i < s_profile_count; i++) {
+            char line[128];
+            snprintf(line, sizeof(line), "<label class='item'><input type='checkbox' name='del' value='%zu'>", i);
+            str_append(html, html_cap, line);
+            html_escape_append(html, html_cap, s_profiles[i].ssid);
+            str_append(html, html_cap, "</label>");
+        }
+        str_append(html, html_cap,
+                   "<button type='submit' class='danger'>Delete Selected SSIDs</button></form>"
+                   "<form method='POST' action='/clear'>"
+                   "<button type='submit' class='danger'>Erase All &amp; Restart Cycle</button></form>");
+    } else {
+        str_append(html, html_cap, "<p>No SSIDs saved yet.</p>");
+    }
+    str_append(html, html_cap, "</div>");
+
+    /* AP SSID */
+    str_append(html, html_cap,
+               "<div class='sec'><h3>AP Name</h3><form method='POST' action='/ap_name'>"
+               "<input name='ap_ssid' maxlength='32' value='");
     html_escape_append(html, html_cap, s_ap_ssid);
-    str_append(html, html_cap, "'><button type='submit'>Save AP Name</button></form></div>"
-               "<div class='sec'><h3>Connect to Wi-Fi</h3><form method='POST' action='/save'>"
+    str_append(html, html_cap, "'><button type='submit'>Save AP Name</button></form></div>");
+
+    /* Add / Connect SSID (live scan in portal, cached scan in STA) */
+    str_append(html, html_cap,
+               "<div class='sec'><h3>Add / Save SSID</h3><form method='POST' action='/save'>"
                "<select name='ssid'>");
 
-    uint16_t unique_count = 0;
-    for (uint16_t i = 0; i < s_scan_count && unique_count < MAX_SCAN_APS; i++) {
-        if (s_scan_list[i].ssid[0] == '\0' || ssid_already_listed(s_unique_aps, unique_count, s_scan_list[i].ssid)) continue;
-        s_unique_aps[unique_count++] = s_scan_list[i];
-    }
-    for (uint16_t i = 0; i < unique_count; i++) {
-        char ssid_buf[33] = {0};
-        memcpy(ssid_buf, s_unique_aps[i].ssid, sizeof(s_unique_aps[i].ssid));
-        str_append(html, html_cap, "<option value='");
-        html_escape_append(html, html_cap, ssid_buf);
-        str_append(html, html_cap, "'>");
-        html_escape_append(html, html_cap, ssid_buf);
-        char rssi_str[40];
-        snprintf(rssi_str, sizeof(rssi_str), " (%d dBm)</option>", s_unique_aps[i].rssi);
-        str_append(html, html_cap, rssi_str);
+    if (s_scan_count > 0) {
+        uint16_t unique_count = 0;
+        for (uint16_t i = 0; i < s_scan_count && unique_count < MAX_SCAN_APS; i++) {
+            if (s_scan_list[i].ssid[0] == '\0') continue;
+            bool dup = false;
+            for (uint16_t j = 0; j < unique_count; j++) {
+                if (strcmp((const char *)s_unique_aps[j].ssid, (const char *)s_scan_list[i].ssid) == 0) {
+                    dup = true; break;
+                }
+            }
+            if (dup) continue;
+            s_unique_aps[unique_count++] = s_scan_list[i];
+            char b[33] = {0};
+            memcpy(b, s_scan_list[i].ssid, sizeof(s_scan_list[i].ssid));
+            str_append(html, html_cap, "<option value='");
+            html_escape_append(html, html_cap, b);
+            str_append(html, html_cap, "'>");
+            html_escape_append(html, html_cap, b);
+            char r[48];
+            snprintf(r, sizeof(r), " (%d dBm, live)</option>", s_scan_list[i].rssi);
+            str_append(html, html_cap, r);
+        }
+    } else {
+        for (size_t i = 0; i < s_cached_ap_count; i++) {
+            str_append(html, html_cap, "<option value='");
+            html_escape_append(html, html_cap, s_cached_aps[i].ssid);
+            str_append(html, html_cap, "'>");
+            html_escape_append(html, html_cap, s_cached_aps[i].ssid);
+            char r[48];
+            snprintf(r, sizeof(r), " (%d dBm, cached)</option>", s_cached_aps[i].rssi);
+            str_append(html, html_cap, r);
+        }
     }
 
-    str_append(html, html_cap, "</select><input name='ssid_custom' placeholder='Manual SSID (optional)'>"
+    str_append(html, html_cap,
+               "</select><input name='ssid_custom' placeholder='Manual SSID (optional)'>"
                "<input type='password' name='pass' placeholder='Wi-Fi password'>"
                "<button type='submit'>Save &amp; Connect</button></form></div>"
                "<p><a href='/'>&larr; Back to Main Menu</a></p></body></html>");
@@ -470,21 +690,52 @@ static esp_err_t wifi_get_handler(httpd_req_t *req)
 
 static void deferred_apply_cb(void *arg) { (void)arg; s_apply_pending = true; }
 
+static esp_err_t wifi_delete_post_handler(httpd_req_t *req)
+{
+    char buf[512] = {0};
+    int total = req->content_len, received = 0;
+    while (received < total && total < (int)sizeof(buf)) {
+        int r = httpd_req_recv(req, buf + received, total - received);
+        if (r <= 0) break;
+        received += r;
+    }
+
+    bool mask[MAX_SAVED_SSIDS] = {false};
+    const char *p = buf;
+    while (p && *p) {
+        const char *amp = strchr(p, '&');
+        size_t seg_len = amp ? (size_t)(amp - p) : strlen(p);
+        if (seg_len > 4 && strncmp(p, "del=", 4) == 0) {
+            int idx = atoi(p + 4);
+            if (idx >= 0 && idx < (int)s_profile_count) mask[idx] = true;
+        }
+        p = amp ? amp + 1 : NULL;
+    }
+    delete_profiles_by_indices(mask);
+
+    if (s_profile_count == 0) {
+        s_clear_pending = true;
+    }
+
+    httpd_resp_set_status(req, "302 Found");
+    httpd_resp_set_hdr(req, "Location", "/wifi");
+    httpd_resp_send(req, "Deleted", HTTPD_RESP_USE_STRLEN);
+    return ESP_OK;
+}
+
 static esp_err_t ap_name_post_handler(httpd_req_t *req)
 {
     char buf[160] = {0};
     int total = req->content_len, received = 0;
-    if (total <= 0 || total >= (int)sizeof(buf)) { httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad payload"); return ESP_FAIL; }
-    while (received < total) {
+    while (received < total && total < (int)sizeof(buf)) {
         int r = httpd_req_recv(req, buf + received, total - received);
-        if (r <= 0) { httpd_resp_send_500(req); return ESP_FAIL; }
+        if (r <= 0) break;
         received += r;
     }
     char new_ap[33] = {0};
-    if (!form_get_value(buf, "ap_ssid", new_ap, sizeof(new_ap)) || new_ap[0] == '\0') {
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "AP name required"); return ESP_FAIL;
+    if (form_get_value(buf, "ap_ssid", new_ap, sizeof(new_ap)) && new_ap[0] != '\0') {
+        save_ap_ssid(new_ap);
     }
-    save_ap_ssid(new_ap);
     httpd_resp_set_status(req, "302 Found");
     httpd_resp_set_hdr(req, "Location", "/wifi");
     httpd_resp_send(req, "Saved", HTTPD_RESP_USE_STRLEN);
@@ -495,19 +746,22 @@ static esp_err_t save_post_handler(httpd_req_t *req)
 {
     char buf[512] = {0};
     int total = req->content_len, received = 0;
-    if (total <= 0 || total >= (int)sizeof(buf)) { httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad payload"); return ESP_FAIL; }
-    while (received < total) {
+    while (received < total && total < (int)sizeof(buf)) {
         int r = httpd_req_recv(req, buf + received, total - received);
-        if (r <= 0) { httpd_resp_send_500(req); return ESP_FAIL; }
+        if (r <= 0) break;
         received += r;
     }
     char ssid_sel[65] = {0}, ssid_custom[65] = {0}, pass[65] = {0};
     form_get_value(buf, "ssid", ssid_sel, sizeof(ssid_sel));
     form_get_value(buf, "ssid_custom", ssid_custom, sizeof(ssid_custom));
     form_get_value(buf, "pass", pass, sizeof(pass));
+
     const char *final_ssid = (ssid_custom[0] != '\0') ? ssid_custom : ssid_sel;
-    if (final_ssid[0] == '\0') { httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "SSID required"); return ESP_FAIL; }
-    save_credentials(final_ssid, pass);
+    if (final_ssid[0] == '\0') {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "SSID required");
+        return ESP_FAIL;
+    }
+    upsert_profile_front(final_ssid, pass);
     memset(pass, 0, sizeof(pass));
 
     httpd_resp_send(req, "<!DOCTYPE html><html><body><h3>Saved. Switching to STA...</h3></body></html>", HTTPD_RESP_USE_STRLEN);
@@ -522,7 +776,7 @@ static esp_err_t save_post_handler(httpd_req_t *req)
 
 static esp_err_t clear_post_handler(httpd_req_t *req)
 {
-    clear_credentials();
+    clear_all_profiles();
     s_clear_pending = true;
     httpd_resp_send(req, "<!DOCTYPE html><html><body><h3>Cleared. Reopening portal...</h3></body></html>", HTTPD_RESP_USE_STRLEN);
     return ESP_OK;
@@ -533,20 +787,22 @@ static void start_http_server(void)
     if (s_httpd) return;
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.stack_size = 12288;
-    cfg.max_uri_handlers = 18;
+    cfg.max_uri_handlers = 20;
     cfg.lru_purge_enable = true;
 
-    if (httpd_start(&s_httpd, &cfg) != ESP_OK) { ESP_LOGE(TAG, "HTTP start failed"); return; }
+    if (httpd_start(&s_httpd, &cfg) != ESP_OK) return;
 
     httpd_uri_t routes[] = {
-        { .uri = "/",           .method = HTTP_GET,  .handler = welcome_get_handler },
-        { .uri = "/rtsp",       .method = HTTP_GET,  .handler = rtsp_get_handler },
-        { .uri = "/rtsp/start", .method = HTTP_POST, .handler = rtsp_start_post_handler },
-        { .uri = "/rtsp/stop",  .method = HTTP_POST, .handler = rtsp_stop_post_handler },
-        { .uri = "/wifi",       .method = HTTP_GET,  .handler = wifi_get_handler },
-        { .uri = "/ap_name",    .method = HTTP_POST, .handler = ap_name_post_handler },
-        { .uri = "/save",       .method = HTTP_POST, .handler = save_post_handler },
-        { .uri = "/clear",      .method = HTTP_POST, .handler = clear_post_handler },
+        { .uri = "/",            .method = HTTP_GET,  .handler = welcome_get_handler },
+        { .uri = "/rtsp",        .method = HTTP_GET,  .handler = rtsp_get_handler },
+        { .uri = "/snapshot",    .method = HTTP_GET,  .handler = snapshot_get_handler },
+        { .uri = "/rtsp/start",  .method = HTTP_POST, .handler = rtsp_start_post_handler },
+        { .uri = "/rtsp/stop",   .method = HTTP_POST, .handler = rtsp_stop_post_handler },
+        { .uri = "/wifi",        .method = HTTP_GET,  .handler = wifi_get_handler },
+        { .uri = "/wifi/delete", .method = HTTP_POST, .handler = wifi_delete_post_handler },
+        { .uri = "/ap_name",     .method = HTTP_POST, .handler = ap_name_post_handler },
+        { .uri = "/save",        .method = HTTP_POST, .handler = save_post_handler },
+        { .uri = "/clear",       .method = HTTP_POST, .handler = clear_post_handler },
     };
     for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
         httpd_register_uri_handler(s_httpd, &routes[i]);
@@ -562,10 +818,7 @@ static void start_http_server(void)
 static void stop_http_server(void)
 {
     rtsp_server_stop();
-    if (s_httpd) {
-        httpd_stop(s_httpd);
-        s_httpd = NULL;
-    }
+    if (s_httpd) { httpd_stop(s_httpd); s_httpd = NULL; }
 }
 
 static void scan_networks(void)
@@ -619,6 +872,7 @@ static void enter_portal_mode(void)
 
 static bool try_sta_connect(const char *ssid, const char *pass)
 {
+    save_scan_cache_before_sta();
     stop_dns_server();
     stop_http_server();
 
@@ -664,6 +918,8 @@ void app_main(void)
     ESP_ERROR_CHECK(ret);
 
     load_ap_ssid();
+    load_profiles_from_nvs();
+    load_scan_cache_from_nvs();
     init_reset_button();
     s_wifi_events = xEventGroupCreate();
 
@@ -677,15 +933,21 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL, NULL));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, NULL, NULL));
 
-    char ssid[65] = {0}, pass[65] = {0};
-    app_state_t state = (load_credentials(ssid, sizeof(ssid), pass, sizeof(pass)) == ESP_OK)
-                            ? STATE_TRY_STA
-                            : STATE_PORTAL;
+    app_state_t state = (s_profile_count > 0) ? STATE_TRY_STA : STATE_PORTAL;
 
     while (true) {
         if (state == STATE_TRY_STA) {
-            if (try_sta_connect(ssid, pass)) {
-                ESP_LOGI(TAG, "Connected to %s (IP %s)", ssid, s_sta_ip);
+            bool connected = false;
+            for (size_t i = 0; i < s_profile_count; i++) {
+                ESP_LOGI(TAG, "Trying saved SSID %zu/%zu: %s", i + 1, s_profile_count, s_profiles[i].ssid);
+                if (try_sta_connect(s_profiles[i].ssid, s_profiles[i].pass)) {
+                    connected = true;
+                    break;
+                }
+            }
+
+            if (connected) {
+                ESP_LOGI(TAG, "Connected (IP %s)", s_sta_ip);
                 start_http_server();
 
                 int held_ms = 0;
@@ -695,7 +957,6 @@ void app_main(void)
                         s_sta_active = false;
                         s_sta_connected = false;
                         esp_wifi_disconnect();
-                        ssid[0] = '\0'; pass[0] = '\0';
                         state = STATE_PORTAL;
                         break;
                     }
@@ -704,7 +965,6 @@ void app_main(void)
                         stop_http_server();
                         s_sta_active = false;
                         s_sta_connected = false;
-                        clear_credentials();
                         state = STATE_PORTAL;
                         break;
                     }
@@ -713,13 +973,12 @@ void app_main(void)
                         s_sta_active = false;
                         s_sta_connected = false;
                         esp_wifi_disconnect();
-                        clear_credentials();
+                        clear_all_profiles();
                         state = STATE_PORTAL;
                         break;
                     }
                 }
             } else {
-                clear_credentials();
                 state = STATE_PORTAL;
             }
         } else {
@@ -727,12 +986,7 @@ void app_main(void)
             while (!s_apply_pending && !s_clear_pending) {
                 vTaskDelay(pdMS_TO_TICKS(200));
             }
-            if (s_clear_pending) {
-                ssid[0] = '\0'; pass[0] = '\0';
-                state = STATE_PORTAL;
-            } else if (load_credentials(ssid, sizeof(ssid), pass, sizeof(pass)) == ESP_OK) {
-                state = STATE_TRY_STA;
-            }
+            state = (s_clear_pending || s_profile_count == 0) ? STATE_PORTAL : STATE_TRY_STA;
         }
     }
 }

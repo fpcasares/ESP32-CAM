@@ -178,7 +178,7 @@ static const uint8_t *find_start_code(const uint8_t *p, const uint8_t *end, size
     return NULL;
 }
 
-static void rtp_send_annex_b_frame(const uint8_t *data, size_t len, uint32_t ts)
+static void __attribute__((unused)) rtp_send_annex_b_frame(const uint8_t *data, size_t len, uint32_t ts)
 {
     const uint8_t *cur = data;
     const uint8_t *end = data + len;
@@ -209,6 +209,8 @@ static bool IRAM_ATTR csi_on_trans_done(esp_cam_ctlr_handle_t handle,
                                          esp_cam_ctlr_trans_t *trans,
                                          void *user_data)
 {
+    (void)handle;
+    (void)trans;
     TaskHandle_t waiter = (TaskHandle_t)user_data;
     BaseType_t hp_task_woken = pdFALSE;
     if (waiter) {
@@ -617,3 +619,15 @@ void rtsp_server_stop(void)
 bool rtsp_server_is_running(void) { return s_running; }
 bool rtsp_server_is_streaming(void) { return s_streaming; }
 uint16_t rtsp_server_get_port(void) { return s_cfg.rtsp_port; }
+uint16_t rtsp_server_get_width(void) { return s_cfg.width; }
+uint16_t rtsp_server_get_height(void) { return s_cfg.height; }
+uint8_t rtsp_server_get_fps(void) { return s_cfg.fps; }
+
+size_t rtsp_server_copy_latest_jpeg(uint8_t **out_buf)
+{
+    if (!out_buf) {
+        return 0;
+    }
+    *out_buf = NULL;
+    return 0;
+}

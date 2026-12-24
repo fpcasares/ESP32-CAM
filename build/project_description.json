@@ -1,7 +1,7 @@
 {
     "version":            "1.2",
     "project_name":       "wifi_station_ap_rtsp",
-    "project_version":    "a968c2c-dirty",
+    "project_version":    "7ff2147-dirty",
     "project_path":       "C:/Users/ozco_/ESP32/ESP32-CAM",
     "idf_path":           "C:/Espressif/frameworks/esp-idf-v5.5.7",
     "build_dir":          "C:/Users/ozco_/ESP32/ESP32-CAM/build",
