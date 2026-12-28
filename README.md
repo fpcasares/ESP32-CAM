@@ -65,10 +65,6 @@ flowchart LR
 
     CAM --> ISP
     HTTPD <--> SDIO <--> WIFI <--> WEB
-```
-
-*(If you also want to display the raster diagram image in GitHub, save the generated image as `docs/architecture.png` in your repo and add `![Architecture Diagram](docs/architecture.png)` below the Mermaid block.)*
-
 ---
 
 ## Key Features
@@ -112,11 +108,4 @@ idf.py build
 curl.exe -X POST --data-binary "@build/esp32p4_h264_ws_stream.bin" http://ozcoespcam.local/api/ota
 ```
 
----
-
-## Multi-Client & Socket Notes (v14–v20 History)
-
-For reference, attempts to scale beyond the v13 single-client baseline highlighted two hardware/IDF constraints:
-
-1. **LWIP Socket Limit (`ESP_ERR_INVALID_ARG`):** `esp_http_server` reserves 3 sockets internally. Increasing `max_open_sockets` beyond `7` requires setting `CONFIG_LWIP_MAX_SOCKETS=20` in `sdkconfig.defaults`, deleting `sdkconfig`, and running a clean rebuild (`idf.py fullclean && idf.py set-target esp32p4`).
-2. **Control Queue & 2.4 GHz Airtime:** Queuing one `httpd_queue_work()` job per frame overflows the control socket queue (`ctrl socket queue full`). Direct mutex-guarded broadcasts resolved the queue flood, leaving 2.4 GHz Wi-Fi / SDIO throughput (~20–30 Mbps TCP ceiling on ESP32-C6) as the limiting factor for multiple concurrent `1080p` streams.
+---80p` streams.
