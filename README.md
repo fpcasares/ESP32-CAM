@@ -17,8 +17,6 @@ Modular **ESP-IDF (v5.5+)** firmware for the **Waveshare ESP32-P4** + **OV5647**
 
 A low-latency, dual-core H.264 video streaming firmware for the **ESP32-P4** paired with the **OV5647** camera sensor and an **ESP32-C6** Wi-Fi co-processor (via SDIO). It serves a web-based Media Source Extensions (MSE) player over WebSockets, complete with runtime camera controls, mDNS discovery, and OTA updates.
 
-> **Baseline Note:** This documentation reflects the stable **v13-restored** single-client baseline, which retains the **1 MB PSRAM NAL buffer** (`APP_MAX_NAL_SIZE`) and `APP_H264_QP_MIN = 24` for reliable 1080p IDR keyframes without `esp_http_server` control-queue saturation.
-
 ---
 
 ## Architecture Diagram
