@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OzcoESPCAM Wi-Fi Setup</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 18px; background: #0d1117; color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex; justify-content: center; min-height: 100vh;
+    }
+    .card {
+      width: 100%; max-width: 440px; background: #161b22;
+      border: 1px solid #30363d; border-radius: 12px; padding: 20px;
+      align-self: flex-start;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    p.sub { margin: 0 0 16px; font-size: 13px; color: #8b949e; }
+    .alert {
+      display: none; background: #3b1c1f; border: 1px solid #f85149;
+      color: #ffb3b0; border-radius: 8px; padding: 10px 12px;
+      font-size: 13px; margin-bottom: 14px;
+    }
+    .ok {
+      display: none; background: #132f21; border: 1px solid #3fb950;
+      color: #aff5b4; border-radius: 8px; padding: 10px 12px;
+      font-size: 13px; margin-bottom: 14px;
+    }
+    button {
+      width: 100%; padding: 11px 14px; border-radius: 8px; border: none;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-scan { background: #21262d; color: #e6edf3; border: 1px solid #30363d; margin-bottom: 12px; }
+    .btn-save { background: #238636; color: #fff; margin-top: 10px; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .net-list {
+      max-height: 210px; overflow-y: auto; border: 1px solid #30363d;
+      border-radius: 8px; margin-bottom: 14px; background: #0d1117;
+    }
+    .net-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-bottom: 1px solid #21262d; cursor: pointer; font-size: 14px;
+    }
+    .net-item:last-child { border-bottom: none; }
+    .net-item:hover, .net-item.selected { background: #1f6feb33; }
+    .meta { font-size: 12px; color: #8b949e; }
+    label { display: block; font-size: 13px; margin: 10px 0 4px; color: #c9d1d9; }
+    input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #30363d; background: #0d1117; color: #e6edf3; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>OzcoESPCAM Wi-Fi Setup</h1>
+    <p class="sub">Scan 2.4 GHz networks, choose an SSID, and enter its password. The camera will try up to 5 times to connect and expose <strong>http://OzcoESPCAM.local/</strong>.</p>
+
+    <div id="errBox" class="alert"></div>
+    <div id="okBox" class="ok"></div>
+
+    <button id="scanBtn" class="btn-scan" onclick="scanNetworks()">Scan Wi-Fi Networks</button>
+    <div id="netList" class="net-list">
+      <div class="net-item"><span class="meta">Click "Scan Wi-Fi Networks" to list nearby SSIDs</span></div>
+    </div>
+
+    <label for="ssid">Wi-Fi SSID</label>
+    <input id="ssid" type="text" placeholder="Select above or type SSID" autocomplete="off" />
+
+    <label for="pass">Wi-Fi Password</label>
+    <input id="pass" type="password" placeholder="Enter Wi-Fi password" autocomplete="off" />
+
+    <button id="saveBtn" class="btn-save" onclick="saveWifi()">Save &amp; Connect</button>
+  </div>
+
+  <script>
+    const errBox  = document.getElementById("errBox");
+    const okBox   = document.getElementById("okBox");
+    const netList = document.getElementById("netList");
+    const ssidIn  = document.getElementById("ssid");
+    const passIn  = document.getElementById("pass");
+    const scanBtn = document.getElementById("scanBtn");
+    const saveBtn = document.getElementById("saveBtn");
+
+    function showError(msg) {
+      errBox.textContent = msg;
+      errBox.style.display = msg ? "block" : "none";
+    }
+    function showOk(msg) {
+      okBox.textContent = msg;
+      okBox.style.display = msg ? "block" : "none";
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const st = await res.json();
+        if (st.saved_ssid) ssidIn.value = st.saved_ssid;
+        if (st.last_error) showError(st.last_error);
+      } catch (e) {}
+    }
+
+    async function scanNetworks() {
+      showError("");
+      scanBtn.disabled = true;
+      scanBtn.textContent = "Scanning 2.4 GHz...";
+      try {
+        const res = await fetch("/api/scan");
+        if (res.status === 409) {
+          showError("A scan is already running. Please wait a moment and try again.");
+          return;
+        }
+        const nets = await res.json();
+        if (!Array.isArray(nets) || nets.length === 0) {
+          netList.innerHTML = '<div class="net-item"><span class="meta">No 2.4 GHz networks found</span></div>';
+          return;
+        }
+        nets.sort((a, b) => b.rssi - a.rssi);
+        netList.innerHTML = "";
+        nets.forEach(n => {
+          const row = document.createElement("div");
+          row.className = "net-item";
+          const name = document.createElement("span");
+          name.textContent = n.ssid;
+          const meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = `${n.rssi} dBm • ${n.open ? "Open" : "Secured"}`;
+          row.appendChild(name);
+          row.appendChild(meta);
+          row.onclick = () => {
+            document.querySelectorAll(".net-item").forEach(el => el.classList.remove("selected"));
+            row.classList.add("selected");
+            ssidIn.value = n.ssid;
+            passIn.focus();
+          };
+          netList.appendChild(row);
+        });
+      } catch (e) {
+        showError("Scan failed. Make sure you are still connected to OzcoESPCAM.");
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.textContent = "Scan Wi-Fi Networks";
+      }
+    }
+
+    async function saveWifi() {
+      const ssid = ssidIn.value.trim();
+      const password = passIn.value;
+      if (!ssid) {
+        showError("Please select or enter an SSID first.");
+        return;
+      }
+      showError("");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving & Rebooting...";
+      try {
+        const res = await fetch("/api/connect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ssid, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Failed to save credentials.");
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Save & Connect";
+          return;
+        }
+        showOk(`Saved '${ssid}'. OzcoESPCAM is rebooting and will try up to ${data.max_retries} times to connect. Reconnect to your Wi-Fi and open http://OzcoESPCAM.local/`);
+      } catch (e) {
+        showError("Request failed.");
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save & Connect";
+      }
+    }
+
+    loadStatus();
+    scanNetworks();
+  </script>
+</body>
+</html>

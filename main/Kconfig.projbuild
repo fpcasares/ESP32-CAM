@@ -1,0 +1,53 @@
+menu "OzcoESPCAM H.264 Streamer Configuration"
+
+    config STREAM_DEVICE_NAME
+        string "AP SSID & mDNS Hostname"
+        default "OzcoESPCAM"
+        help
+            Used as the SoftAP provisioning SSID and mDNS hostname (OzcoESPCAM.local).
+
+    config STREAM_AP_PASSWORD
+        string "Provisioning AP Password (empty = Open Captive Portal)"
+        default ""
+        help
+            Leave empty for an open captive portal so phones auto-open the setup page.
+            If set, must be at least 8 characters (WPA2-PSK).
+
+    config STREAM_WIFI_MAX_RETRIES
+        int "Maximum STA Connection Retries"
+        default 5
+        range 1 20
+        help
+            Maximum attempts to connect to the saved SSID before falling back to AP mode.
+
+    config STREAM_VIDEO_WIDTH
+        int "Video Width (pixels)"
+        default 1920
+
+    config STREAM_VIDEO_HEIGHT
+        int "Video Height (pixels)"
+        default 1080
+
+    config STREAM_VIDEO_FPS
+        int "Target FPS"
+        default 25
+        range 5 30
+
+    config STREAM_VIDEO_BITRATE
+        int "H.264 Target Bitrate (bps)"
+        default 3000000
+        range 500000 8000000
+
+    config STREAM_CAM_SCCB_SDA_GPIO
+        int "Camera SCCB I2C SDA GPIO"
+        default 7
+        help
+            Waveshare ESP32-P4-Module-DEV-KIT / WIFI6-DEV-KIT default is GPIO 7.
+
+    config STREAM_CAM_SCCB_SCL_GPIO
+        int "Camera SCCB I2C SCL GPIO"
+        default 8
+        help
+            Waveshare ESP32-P4-Module-DEV-KIT / WIFI6-DEV-KIT default is GPIO 8.
+
+endmenu

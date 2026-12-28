@@ -1,0 +1,19 @@
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "wifi_manager.c"
+        "mdns_service.c"
+        "captive_dns.c"
+        "captive_portal.c"
+        "camera_capture.c"
+        "h264_encoder.c"
+        "frame_queue.c"
+        "ota_manager.c"
+        "http_ws_server.c"
+        "stream_pipeline.c"
+    INCLUDE_DIRS
+        "."
+    EMBED_TXTFILES
+        "../web/index.html"
+        "../web/setup.html"
+)
