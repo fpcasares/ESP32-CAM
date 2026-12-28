@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OzcoESPCAM H.264 Live Stream</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #0d1117; color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; min-height: 100vh; padding: 12px; gap: 10px;
+    }
+    .hud {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; width: 100%; max-width: 1280px;
+      justify-content: space-between;
+    }
+    .hud-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d29922; display: inline-block; margin-right: 6px; }
+    .dot.live { background: #3fb950; }
+    .dot.err  { background: #f85149; }
+    .btn, select {
+      background: #21262d; color: #e6edf3; border: 1px solid #30363d;
+      border-radius: 6px; padding: 5px 8px; font-size: 12px; cursor: pointer;
+    }
+    .btn:hover, select:hover { background: #30363d; }
+    .btn-reset { color: #f85149; }
+    .btn-ota   { color: #58a6ff; }
+    video {
+      width: 100%; max-width: 1280px; max-height: 82vh;
+      background: #000; border: 1px solid #30363d; border-radius: 8px;
+      object-fit: contain;
+    }
+    .ota-bar {
+      display: none; width: 100%; max-width: 1280px; background: #161b22;
+      border: 1px solid #30363d; border-radius: 8px; padding: 10px 14px; font-size: 13px;
+    }
+    .progress-track {
+      width: 100%; height: 8px; background: #21262d; border-radius: 4px;
+      overflow: hidden; margin-top: 6px;
+    }
+    .progress-fill { height: 100%; width: 0%; background: #238636; transition: width 0.15s; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-group">
+      <span><span id="dot" class="dot"></span><strong id="status">Connecting...</strong></span>
+      <span id="fps">0.0 fps</span>
+      <span id="kbps">0 kbps</span>
+      <span id="res">--x--</span>
+      <span id="slot" style="color:#8b949e;">slot: --</span>
+    </div>
+    <div class="hud-group">
+      <select id="resSelect" title="Select allowed OV5647 resolution" onchange="changeResolution(this.value)">
+        <option value="">Res...</option>
+      </select>
+      <select id="fpsSelect" title="Target stream FPS" onchange="changeStreamParams()">
+        <option value="10">10 fps</option>
+        <option value="15">15 fps</option>
+        <option value="20">20 fps</option>
+        <option value="25" selected>25 fps</option>
+        <option value="30">30 fps</option>
+      </select>
+      <select id="brSelect" title="Target H.264 bitrate" onchange="changeStreamParams()">
+        <option value="0" selected>Auto Mbps</option>
+        <option value="1000000">1.0 Mbps</option>
+        <option value="1500000">1.5 Mbps</option>
+        <option value="2000000">2.0 Mbps</option>
+        <option value="2500000">2.5 Mbps</option>
+        <option value="3000000">3.0 Mbps</option>
+        <option value="4000000">4.0 Mbps</option>
+      </select>
+      <input id="otaFile" type="file" accept=".bin" style="display:none" onchange="uploadOta(this.files[0])" />
+      <button class="btn btn-ota" onclick="document.getElementById('otaFile').click()">OTA (.bin)</button>
+      <button class="btn btn-reset" onclick="resetWifi()">Reset Wi-Fi</button>
+    </div>
+  </div>
+
+  <div id="otaBar" class="ota-bar">
+    <div id="otaText">Uploading firmware...</div>
+    <div class="progress-track"><div id="otaFill" class="progress-fill"></div></div>
+  </div>
+
+  <video id="video" autoplay muted playsinline></video>
+
+  <script>
+    const videoEl   = document.getElementById("video");
+    const statusEl  = document.getElementById("status");
+    const dotEl     = document.getElementById("dot");
+    const fpsEl     = document.getElementById("fps");
+    const kbpsEl    = document.getElementById("kbps");
+    const resEl     = document.getElementById("res");
+    const slotEl    = document.getElementById("slot");
+    const resSelect = document.getElementById("resSelect");
+    const fpsSelect = document.getElementById("fpsSelect");
+    const brSelect  = document.getElementById("brSelect");
+    const otaBar    = document.getElementById("otaBar");
+    const otaText   = document.getElementById("otaText");
+    const otaFill   = document.getElementById("otaFill");
+
+    const TIMESCALE            = 90000;
+    const HEARTBEAT_CHECK_MS   = 2500;
+    const HEARTBEAT_TIMEOUT_MS = 6000;
+    const RECONNECT_DELAY_MS   = 1500;
+
+    let targetFps   = 25;
+    let videoWidth  = 800;
+    let videoHeight = 800;
+
+    let ws             = null;
+    let heartbeatTimer = null;
+    let reconnectTimer = null;
+    let lastActivityMs = 0;
+
+    let mediaSource  = null;
+    let sourceBuffer = null;
+    let objectUrl    = null;
+    let mseReady     = false;
+    let initSent     = false;
+    let spsNal       = null;
+    let ppsNal       = null;
+    let seqNum       = 1;
+    let decodeTime   = 0;
+    let appendQueue  = [];
+    let framesInWindow = 0;
+    let bytesInWindow  = 0;
+
+    setInterval(() => {
+      fpsEl.textContent  = `${framesInWindow.toFixed(1)} fps`;
+      kbpsEl.textContent = `${Math.round((bytesInWindow * 8) / 1000)} kbps`;
+      framesInWindow = 0;
+      bytesInWindow  = 0;
+    }, 1000);
+
+    function setStatus(text, state) {
+      statusEl.textContent = text;
+      dotEl.className = "dot" + (state ? " " + state : "");
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch("/stats", { cache: "no-store" });
+        const st = await res.json();
+        if (st.slot)   slotEl.textContent = `slot: ${st.slot}`;
+        if (st.width)  videoWidth  = st.width;
+        if (st.height) videoHeight = st.height;
+        if (st.fps) {
+          targetFps = st.fps;
+          if ([...fpsSelect.options].some(o => Number(o.value) === st.fps)) {
+            fpsSelect.value = String(st.fps);
+          }
+        }
+        if (st.bitrate_auto) {
+          brSelect.value = "0";
+          const mbps = st.bitrate ? (st.bitrate / 1000000).toFixed(1) : "--";
+          brSelect.options[0].textContent = `Auto (${mbps}M)`;
+        } else if (st.bitrate && [...brSelect.options].some(o => Number(o.value) === st.bitrate)) {
+          brSelect.value = String(st.bitrate);
+        }
+        resEl.textContent = `${videoWidth}x${videoHeight}`;
+      } catch (e) {}
+    }
+
+    async function loadResolutions() {
+      try {
+        const res = await fetch("/api/resolutions", { cache: "no-store" });
+        const data = await res.json();
+        if (!Array.isArray(data.modes) || data.modes.length === 0) return;
+
+        const activeVal = `${data.width}x${data.height}`;
+        resSelect.innerHTML = "";
+        for (const m of data.modes) {
+          const val = `${m.width}x${m.height}`;
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = `${m.width}x${m.height}`;
+          if (val === activeVal) opt.selected = true;
+          resSelect.appendChild(opt);
+        }
+      } catch (e) {}
+    }
+
+    async function changeResolution(val) {
+      if (!val) return;
+      const [w, h] = val.split("x").map(Number);
+      if (!w || !h) return;
+
+      resSelect.disabled = fpsSelect.disabled = brSelect.disabled = true;
+      setStatus(`Switching to ${w}x${h}...`, "");
+      try {
+        const res = await fetch("/api/resolution", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ width: w, height: h }),
+        });
+        const data = await res.json();
+        videoWidth  = data.width || w;
+        videoHeight = data.height || h;
+        resEl.textContent = `${videoWidth}x${videoHeight}`;
+        resSelect.value   = `${videoWidth}x${videoHeight}`;
+        await loadStats();
+        resetPlayer();
+        if (!res.ok) {
+          setStatus(data.error || "Resolution failed — reverted", "err");
+        } else {
+          setStatus(`Switched to ${videoWidth}x${videoHeight} (waiting for keyframe...)`, "");
+        }
+      } catch (e) {
+        setStatus("Resolution switch request failed", "err");
+      } finally {
+        resSelect.disabled = fpsSelect.disabled = brSelect.disabled = false;
+      }
+    }
+
+    async function changeStreamParams() {
+      const fps = Number(fpsSelect.value) || 25;
+      const bitrate = Number(brSelect.value) || 0;
+
+      resSelect.disabled = fpsSelect.disabled = brSelect.disabled = true;
+      setStatus(`Applying ${fps} fps...`, "");
+      try {
+        const res = await fetch("/api/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fps, bitrate }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          targetFps = data.fps || fps;
+          await loadStats();
+          resetPlayer();
+          setStatus(`Updated (${targetFps} fps, ${(data.bitrate / 1000000).toFixed(1)} Mbps)...`, "");
+        } else {
+          setStatus(data.error || "Failed to update stream settings", "err");
+        }
+      } catch (e) {
+        setStatus("Stream settings request failed", "err");
+      } finally {
+        resSelect.disabled = fpsSelect.disabled = brSelect.disabled = false;
+      }
+    }
+
+    function resetPlayer() {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      mediaSource  = null;
+      sourceBuffer = null;
+      mseReady     = false;
+      initSent     = false;
+      spsNal       = null;
+      ppsNal       = null;
+      seqNum       = 1;
+      decodeTime   = 0;
+      appendQueue  = [];
+    }
+
+    /* =========================================================================
+     * Lightweight Zero-Dependency Annex-B H.264 -> Fragmented MP4 (fMP4) Muxer
+     * ========================================================================= */
+    function concatArrays(arrays) {
+      let total = 0;
+      for (const a of arrays) total += a.byteLength;
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const a of arrays) {
+        out.set(a, off);
+        off += a.byteLength;
+      }
+      return out;
+    }
+
+    function u32(v) {
+      return new Uint8Array([(v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff]);
+    }
+    function u16(v) {
+      return new Uint8Array([(v >>> 8) & 0xff, v & 0xff]);
+    }
+    function strBytes(s) {
+      const a = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+      return a;
+    }
+    function mp4Box(type, ...parts) {
+      const payload = concatArrays(parts);
+      return concatArrays([u32(payload.byteLength + 8), strBytes(type), payload]);
+    }
+
+    function splitAnnexB(buf) {
+      const nals = [];
+      let start = -1;
+      for (let i = 0; i < buf.length; i++) {
+        let scLen = 0;
+        if (i + 3 < buf.length && buf[i] === 0 && buf[i + 1] === 0 && buf[i + 2] === 0 && buf[i + 3] === 1) {
+          scLen = 4;
+        } else if (i + 2 < buf.length && buf[i] === 0 && buf[i + 1] === 0 && buf[i + 2] === 1) {
+          scLen = 3;
+        }
+        if (scLen > 0) {
+          if (start >= 0 && i > start) nals.push(buf.subarray(start, i));
+          i += scLen - 1;
+          start = i + 1;
+        }
+      }
+      if (start >= 0 && start < buf.length) nals.push(buf.subarray(start));
+      return nals;
+    }
+
+    function buildInitSegment(sps, pps, width, height) {
+      const ftyp = mp4Box("ftyp",
+        strBytes("isom"), u32(1),
+        strBytes("isom"), strBytes("iso5"), strBytes("avc1")
+      );
+
+      const avcC = mp4Box("avcC",
+        new Uint8Array([
+          1, sps[1], sps[2], sps[3], 0xff,
+          0xe1, (sps.length >> 8) & 0xff, sps.length & 0xff
+        ]),
+        sps,
+        new Uint8Array([1, (pps.length >> 8) & 0xff, pps.length & 0xff]),
+        pps
+      );
+
+      const avc1 = mp4Box("avc1",
+        new Uint8Array(6), u16(1),
+        new Uint8Array(16),
+        u16(width), u16(height),
+        u32(0x00480000), u32(0x00480000),
+        u32(0), u16(1),
+        new Uint8Array(32),
+        u16(0x0018), u16(0xffff),
+        avcC
+      );
+
+      const stsd = mp4Box("stsd", u32(0), u32(1), avc1);
+      const stts = mp4Box("stts", u32(0), u32(0));
+      const stsc = mp4Box("stsc", u32(0), u32(0));
+      const stsz = mp4Box("stsz", u32(0), u32(0), u32(0));
+      const stco = mp4Box("stco", u32(0), u32(0));
+      const stbl = mp4Box("stbl", stsd, stts, stsc, stsz, stco);
+
+      const urlBox = mp4Box("url ", u32(1));
+      const dref   = mp4Box("dref", u32(0), u32(1), urlBox);
+      const dinf   = mp4Box("dinf", dref);
+      const vmhd   = mp4Box("vmhd", u32(1), new Uint8Array(8));
+      const minf   = mp4Box("minf", vmhd, dinf, stbl);
+
+      const mdhd = mp4Box("mdhd",
+        u32(0), u32(0), u32(0), u32(TIMESCALE), u32(0), u16(0x55c4), u16(0)
+      );
+      const hdlr = mp4Box("hdlr",
+        u32(0), u32(0), strBytes("vide"),
+        new Uint8Array(12), strBytes("VideoHandler\0")
+      );
+      const mdia = mp4Box("mdia", mdhd, hdlr, minf);
+
+      const tkhd = mp4Box("tkhd",
+        u32(0x00000007), u32(0), u32(0), u32(1), u32(0), u32(0),
+        new Uint8Array(8), u16(0), u16(0), u16(0), u16(0),
+        u32(0x00010000), u32(0), u32(0),
+        u32(0), u32(0x00010000), u32(0),
+        u32(0), u32(0), u32(0x40000000),
+        u32(width << 16), u32(height << 16)
+      );
+      const trak = mp4Box("trak", tkhd, mdia);
+
+      const mvhd = mp4Box("mvhd",
+        u32(0), u32(0), u32(0), u32(TIMESCALE), u32(0),
+        u32(0x00010000), u16(0x0100), new Uint8Array(10),
+        u32(0x00010000), u32(0), u32(0),
+        u32(0), u32(0x00010000), u32(0),
+        u32(0), u32(0), u32(0x40000000),
+        new Uint8Array(24), u32(2)
+      );
+
+      const trex = mp4Box("trex", u32(0), u32(1), u32(1), u32(0), u32(0), u32(0));
+      const mvex = mp4Box("mvex", trex);
+      const moov = mp4Box("moov", mvhd, trak, mvex);
+
+      return concatArrays([ftyp, moov]);
+    }
+
+    function buildMediaSegment(avccPayload, duration, isKey) {
+      const mfhd = mp4Box("mfhd", u32(0), u32(seqNum++));
+      const tfhd = mp4Box("tfhd", u32(0x020000), u32(1));
+      const tfdt = mp4Box("tfdt", u32(0), u32(decodeTime >>> 0));
+      decodeTime += duration;
+
+      const sampleFlags = isKey ? 0x02000000 : 0x01010000;
+      const trunStub = mp4Box("trun",
+        u32(0x000701), u32(1), u32(0),
+        u32(duration), u32(avccPayload.byteLength), u32(sampleFlags)
+      );
+
+      const traf = mp4Box("traf", tfhd, tfdt, trunStub);
+      const moof = mp4Box("moof", mfhd, traf);
+
+      const dataOffset = moof.byteLength + 8;
+      const trunOffsetPos = moof.byteLength - 16;
+      moof[trunOffsetPos]     = (dataOffset >>> 24) & 0xff;
+      moof[trunOffsetPos + 1] = (dataOffset >>> 16) & 0xff;
+      moof[trunOffsetPos + 2] = (dataOffset >>> 8) & 0xff;
+      moof[trunOffsetPos + 3] = dataOffset & 0xff;
+
+      const mdat = mp4Box("mdat", avccPayload);
+      return concatArrays([moof, mdat]);
+    }
+
+    /* =========================================================================
+     * MSE / ManagedMediaSource Player
+     * ========================================================================= */
+    function initMse(sps) {
+      const MSE = window.MediaSource || window.ManagedMediaSource;
+      if (!MSE) {
+        setStatus("MSE not supported in this browser", "err");
+        return false;
+      }
+
+      const hex = (b) => b.toString(16).padStart(2, "0");
+      const mime = `video/mp4; codecs="avc1.${hex(sps[1])}${hex(sps[2])}${hex(sps[3])}"`;
+      if (!MSE.isTypeSupported(mime)) {
+        setStatus(`Unsupported codec: ${mime}`, "err");
+        return false;
+      }
+
+      mediaSource = new MSE();
+      if (MSE === window.ManagedMediaSource) {
+        videoEl.disableRemotePlayback = true;
+      }
+      objectUrl = URL.createObjectURL(mediaSource);
+      videoEl.src = objectUrl;
+
+      mediaSource.addEventListener("sourceopen", () => {
+        try {
+          sourceBuffer = mediaSource.addSourceBuffer(mime);
+          sourceBuffer.mode = "segments";
+          sourceBuffer.addEventListener("updateend", flushQueue);
+          mseReady = true;
+
+          const initSeg = buildInitSegment(spsNal, ppsNal, videoWidth, videoHeight);
+          appendQueue.unshift(initSeg);
+          initSent = true;
+          flushQueue();
+          videoEl.play().catch(() => {});
+        } catch (e) {
+          console.error("SourceBuffer init error:", e);
+          setStatus("MSE init error", "err");
+        }
+      }, { once: true });
+
+      return true;
+    }
+
+    function flushQueue() {
+      if (!sourceBuffer || sourceBuffer.updating || !mediaSource || mediaSource.readyState !== "open") return;
+
+      if (sourceBuffer.buffered.length > 0) {
+        const start = sourceBuffer.buffered.start(0);
+        const end   = sourceBuffer.buffered.end(sourceBuffer.buffered.length - 1);
+        if (videoEl.currentTime < end - 0.8) {
+          videoEl.currentTime = Math.max(start, end - 0.15);
+        }
+        if (end - start > 12) {
+          try {
+            sourceBuffer.remove(start, end - 4);
+            return;
+          } catch (e) {}
+        }
+      }
+
+      if (appendQueue.length === 0) return;
+      const next = appendQueue.shift();
+      try {
+        sourceBuffer.appendBuffer(next);
+      } catch (e) {
+        console.warn("appendBuffer error:", e);
+        appendQueue = [];
+      }
+    }
+
+    function handleAnnexBFrame(rawBytes) {
+      bytesInWindow += rawBytes.byteLength;
+      const nals = splitAnnexB(rawBytes);
+      const sliceParts = [];
+      let isKey = false;
+
+      for (const nal of nals) {
+        if (nal.length === 0) continue;
+        const nalType = nal[0] & 0x1f;
+        if (nalType === 7) {
+          spsNal = nal.slice();
+        } else if (nalType === 8) {
+          ppsNal = nal.slice();
+        } else if (nalType === 5 || nalType === 1) {
+          if (nalType === 5) isKey = true;
+          sliceParts.push(u32(nal.length), nal);
+        }
+      }
+
+      if (sliceParts.length === 0) return;
+
+      if (!mediaSource) {
+        if (!spsNal || !ppsNal || !isKey) return;
+        if (!initMse(spsNal)) return;
+        setStatus("Live H.264 Stream", "live");
+      }
+
+      if (!isKey && appendQueue.length > 4) return;
+
+      const avcc = concatArrays(sliceParts);
+      const frameDur = Math.round(TIMESCALE / Math.max(1, targetFps));
+      const seg = buildMediaSegment(avcc, frameDur, isKey);
+      appendQueue.push(seg);
+      framesInWindow++;
+      if (mseReady && initSent) flushQueue();
+    }
+
+    videoEl.addEventListener("resize", () => {
+      if (videoEl.videoWidth && videoEl.videoHeight) {
+        resEl.textContent = `${videoEl.videoWidth}x${videoEl.videoHeight}`;
+      }
+    });
+
+    /* =========================================================================
+     * WebSocket Connection with Idle Heartbeat & Auto-Reconnect
+     * ========================================================================= */
+    function stopHeartbeat() {
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+    }
+
+    function startHeartbeat(sock) {
+      stopHeartbeat();
+      lastActivityMs = Date.now();
+      heartbeatTimer = setInterval(() => {
+        if (sock !== ws || sock.readyState !== WebSocket.OPEN) return;
+        const idleMs = Date.now() - lastActivityMs;
+        if (idleMs > HEARTBEAT_TIMEOUT_MS) {
+          setStatus("Connection timed out — reconnecting...", "err");
+          sock.close();
+        } else if (idleMs >= HEARTBEAT_CHECK_MS) {
+          try {
+            sock.send("ping");
+          } catch (e) {
+            sock.close();
+          }
+        }
+      }, HEARTBEAT_CHECK_MS);
+    }
+
+    function scheduleReconnect() {
+      if (reconnectTimer) return;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        Promise.all([loadStats(), loadResolutions()]).then(connect);
+      }, RECONNECT_DELAY_MS);
+    }
+
+    function connect() {
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+
+      resetPlayer();
+      const sock = new WebSocket(`ws://${location.host}/ws`);
+      sock.binaryType = "arraybuffer";
+      ws = sock;
+
+      sock.onopen = () => {
+        if (sock !== ws) return;
+        setStatus("Connected (waiting for keyframe...)", "");
+        startHeartbeat(sock);
+      };
+
+      sock.onmessage = (event) => {
+        if (sock !== ws) return;
+        lastActivityMs = Date.now();
+        if (typeof event.data === "string") {
+          if (event.data === "reconfig") {
+            resetPlayer();
+            loadStats();
+            loadResolutions();
+            setStatus("Stream reconfigured (waiting for keyframe...)", "");
+          }
+          return;
+        }
+        handleAnnexBFrame(new Uint8Array(event.data));
+      };
+
+      sock.onclose = () => {
+        if (sock !== ws) return;
+        stopHeartbeat();
+        ws = null;
+        setStatus("Disconnected — reconnecting...", "err");
+        scheduleReconnect();
+      };
+
+      sock.onerror = () => {
+        if (sock === ws) sock.close();
+      };
+    }
+
+    function uploadOta(file) {
+      if (!file) return;
+      if (!confirm(`Flash '${file.name}' (${(file.size / 1024).toFixed(1)} KB) over Wi-Fi OTA?`)) {
+        document.getElementById("otaFile").value = "";
+        return;
+      }
+
+      otaBar.style.display = "block";
+      otaFill.style.width = "0%";
+      otaText.textContent = `Uploading ${file.name}... 0%`;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/ota", true);
+      xhr.setRequestHeader("Content-Type", "application/octet-stream");
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          otaFill.style.width = `${pct}%`;
+          otaText.textContent = `Uploading ${file.name}... ${pct}%`;
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status === 200) {
+          otaFill.style.width = "100%";
+          otaText.textContent = "OTA complete! OzcoESPCAM is rebooting — stream will reconnect automatically.";
+          setTimeout(() => { otaBar.style.display = "none"; }, 8000);
+        } else {
+          otaText.textContent = `OTA failed (HTTP ${xhr.status}): ${xhr.responseText}`;
+        }
+      };
+
+      xhr.onerror = () => {
+        otaText.textContent = "OTA upload failed (network error).";
+      };
+
+      xhr.send(file);
+    }
+
+    async function resetWifi() {
+      if (!confirm("Erase saved Wi-Fi and reboot into OzcoESPCAM setup portal?")) return;
+      await fetch("/api/wifi/reset", { method: "POST" });
+      setStatus("Rebooting into OzcoESPCAM AP...", "err");
+    }
+
+    Promise.all([loadStats(), loadResolutions()]).then(connect);
+  </script>
+</body>
+</html>
